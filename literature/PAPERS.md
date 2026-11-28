@@ -1,7 +1,8 @@
 # Key papers (one reading note per paper in this directory)
 
-Status: ALL read in full text during Phase 0 (2026-08-20), each with a reading note,
-numerical verification of the constants and a fidelity check — see `note_*.md`.
+Status: items 1–6 read in full text during Phase 0 (2026-08-20), item 7 on 2026-11-28,
+each with a reading note, numerical verification of the constants and a fidelity check —
+see `note_*.md`.
 
 1. J. Ward (2008), "Does Ten Have a Friend?", Int. J. Math. Comput. Sci. 3(3), 153–158.
    arXiv:0806.1001 — https://arxiv.org/abs/0806.1001 → `note_ward_2008.md`
@@ -11,7 +12,7 @@ numerical verification of the constants and a fidelity check — see `note_*.md`
    Remark 3.7/Cor. 1.11); see results/PHASE_0.md §10.
 3. H. R. Thackeray (2024), "Each friend of 10 has at least 10 nonidentical prime
    factors" — https://arxiv.org/abs/2310.15900, Indagationes Mathematicae 35(3),
-   595–607 (2024). **CURRENT BEST BOUND: ω(N) ≥ 10.** → `note_2310.15900.md`
+   595–607 (2024). **Best refereed bound: ω(N) ≥ 10.** → `note_2310.15900.md`
 4. Sourav Mandal, Sagar Mandal (2024), "Upper bounds for the prime divisors of friends
    of 10" — https://arxiv.org/abs/2404.05771, Resonance 30 (2025). → `note_2404.05771.md`
 5. Sagar Mandal (2024), "Prime Divisors of 10's Friends: A Generalization of Prior
@@ -21,6 +22,11 @@ numerical verification of the constants and a fidelity check — see `note_*.md`
 6. Sagar Mandal (2025), "Exploring the Relationships Between the Divisors of Friends
    of 10" — https://arxiv.org/abs/2504.08295, News Bull. Calcutta Math. Soc. 48(1–3),
    21–32 (2025). → `note_2504.08295.md`
+7. Filip Fifka (2026), "Every friend of 10 has at least eleven distinct prime factors" —
+   https://arxiv.org/abs/2611.28126 (v1, 18 Nov 2026; math.GM preprint, not refereed).
+   **Best announced bound: ω(N) ≥ 11, and a friend of 10 exceeds 10³⁸.** A PARI/GP port
+   and extension of this repository (it cites commit f4ac551 and builds on its
+   documentation). → `note_2611.28126.md`
 
 ## Adjacent context (same machinery: the 2p family and its neighbours)
 

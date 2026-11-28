@@ -32,10 +32,11 @@ a hypothesis anywhere in this repository. Reading notes with exact statements ar
 | 1 | `N` is odd, a perfect square, its least prime factor is 5 (so `2, 3 ∤ N` and `25 \| N`) | Ward 2008 |
 | 2 | Some prime `≡ 1 (mod 3)` divides `N` with exponent `≡ 2 (mod 6)`; if unique, the exponent is `≡ 8 (mod 18)` | Ward 2008 |
 | 3 | `ω(N) ≥ 7`; primes `p ≡ 1 (mod 10)` and `q ≡ 1 (mod 6)` divide `N`; if `5^{2a} ‖ N` then some prime `p \| N` has `2a+1 ≡ 0 (mod f)`, where `f` is the least odd `f > 1` with `5^f ≡ 1 (mod p)`; writing `N = 5^{2a}·m²`, the integer `m` is not squarefree | arXiv:2404.00624 |
-| 4 | **`ω(N) ≥ 10`** — the current record | arXiv:2310.15900 (*Indag. Math.*, 2024) |
+| 4 | **`ω(N) ≥ 10`** — the best refereed bound | arXiv:2310.15900 (*Indag. Math.*, 2024) |
 | 5 | Upper bounds for the 2nd, 3rd and 4th smallest prime divisors in terms of `ω(N)` | arXiv:2404.05771 (*Resonance* 30, 2025) |
 | 6 | A parametric family of upper bounds for the `r`-th smallest prime divisor, effective for `2 ≤ r ≤ 5` | arXiv:2412.02701 (v4) |
 | 7 | Not all halved exponents are `≡ 1 (mod 3)`; conditions mod 8 on `σ(5^{2a}) + σ(Q²)`; `N > (25/81)·∏(2aᵢ+1)²`, in particular `N > 625·9^{ω(N)−3}` | arXiv:2504.08295 |
+| 8 | **`ω(N) ≥ 11`** and `N > 10³⁸` — the best announced bound; computer-assisted, built on this repository, not yet refereed | arXiv:2611.28126 (preprint, 2026) |
 
 Rows 3 and 6 are stated here as *verified* rather than as printed: the published forms
 are stronger, and the gap is documented in `results/PHASE_0.md` §10.

@@ -7,10 +7,12 @@ proof, an independent numerical check and an adversarial review that failed to b
 and every search engine here is built so that it would rather refuse to certify than
 certify something false.
 
-**Where things stand (November 2026).** Every published lower bound on $\omega(N)$
-for a friend of 10, up to and including $\omega(N) \ge 10$ — the best bound in the
-literature — is now re-derived mechanically by exact arithmetic in under ten minutes
-on one core. The least friend of 10, if it exists, exceeds
+**Where things stand (November 2026).** Every refereed lower bound on $\omega(N)$
+for a friend of 10, up to and including Thackeray's $\omega(N) \ge 10$, is now
+re-derived mechanically by exact arithmetic in under ten minutes on one core. Building
+on this code, Filip Fifka has since pushed the bound to $\omega(N) \ge 11$ and shown
+that a friend of 10 would exceed $10^{38}$ (arXiv:2611.28126, preprint; see
+[Acknowledgements](#acknowledgements)). The least friend of 10, if it exists, exceeds
 $10^{32}$ — a certified bound, two orders of magnitude beyond the uncertified one in
 the literature. Along the way, seven defects in five recent papers were found and
 proved; six of them are written up as a corrigenda note.
@@ -153,6 +155,16 @@ bound needs a bound on all the unknowns, which three of them do not have
 with at most two unknowns; $\omega(N) \ge 11$ needs a new idea for three: the
 enumeration left is finite but out of practical reach.
 
+That new idea now exists. Fifka's preprint (arXiv:2611.28126) closes $\omega = 10$ with a
+**saturation dichotomy** for nodes with three or more unknowns: either the $s-1$ smallest
+unknowns already reach the remaining gap, and then a constraint carried down the tree
+lets almost every candidate be discarded by an integer test, or every unknown is bounded
+and the finite exponent bound applies. His run visits 157 million nodes in 11.4 hours on
+12 threads. An independent reproduction of that step with this project's certifier —
+its own proofs, planted friends and proved primality — is the natural next block; the
+paper is read and checked in
+[`literature/note_2611.28126.md`](literature/note_2611.28126.md).
+
 The obstruction at $\omega = 9$ was diagnosed rather than guessed. At "almost tight"
 nodes such as $C = \{5, 7, 11, 13, 31, 97, 52361\}$ the product of suprema falls short
 of $9/5$ by $1.8 \cdot 10^{-8}$, so the index bounds the smallest unknown prime only by
@@ -192,7 +204,7 @@ Three blocks were spent on it:
 python -m venv venv
 venv/Scripts/activate            # Linux/macOS: source venv/bin/activate
 pip install -r requirements.txt
-pytest -q                        # 618 tests (15 skipped by default), about 5 min
+pytest -q                        # 619 tests (15 skipped by default), about 5 min
 ```
 
 | Command | Certifies | Time |
@@ -226,7 +238,7 @@ core/          exact-arithmetic primitives and the three certifiers
                  omega_k.py     recursive certifier for any ω and any target
                  primality.py   primality proofs: 13-base Miller–Rabin, elliptic-curve certificates
 data/          primality certificates for the claims of the ω ≤ 9 runs
-tests/         618 tests: independent re-implementations, planted friends, frozen counts
+tests/         619 tests: independent re-implementations, planted friends, frozen counts
 experiments/   reproducible command-line scripts (each takes --help)
 results/       RESULTS.md (labelled statements) · PHASE_0.md, PHASE_1.md (phase reports)
                ERRATA.md (corrigenda catalogue) · FAILURES.md (abandoned attacks, with reasons)
@@ -256,17 +268,32 @@ Full list, with links and the exact versions consulted, in
 [`literature/PAPERS.md`](literature/PAPERS.md).
 
 - J. Ward, *Does Ten Have a Friend?*, Int. J. Math. Comput. Sci. 3(3), 153–158 (2008). arXiv:0806.1001
-- H. R. Thackeray, *Each friend of 10 has at least 10 nonidentical prime factors*, Indag. Math. 35(3), 595–607 (2024). arXiv:2310.15900 — the current record
+- H. R. Thackeray, *Each friend of 10 has at least 10 nonidentical prime factors*, Indag. Math. 35(3), 595–607 (2024). arXiv:2310.15900 — the best refereed bound
 - T. Chatterjee, Sagar Mandal, Sourav Mandal, *A note on necessary conditions for a friend of 10*. arXiv:2404.00624
 - Sourav Mandal, Sagar Mandal, *Upper bounds for the prime divisors of friends of 10*, Resonance 30 (2025). arXiv:2404.05771
 - Sagar Mandal, *Prime divisors of 10's friends: a generalization of prior bounds*, An. Univ. Oradea Fasc. Mat. 33(1), 5–12 (2026). arXiv:2412.02701
 - Sagar Mandal, *Exploring the relationships between the divisors of friends of 10*, News Bull. Calcutta Math. Soc. 48 (2025). arXiv:2504.08295
+- F. Fifka, *Every friend of 10 has at least eleven distinct prime factors*, preprint (2026). arXiv:2611.28126 — $\omega(N) \ge 11$ and $N > 10^{38}$, built on this repository
 - P. P. Nielsen, *Odd perfect numbers, Diophantine equations, and upper bounds*, Math. Comp. 84 (2015) — the valuation formula and the tail argument
 - OEIS [A014567](https://oeis.org/A014567), [A074902](https://oeis.org/A074902)
 
 The statement *10 is solitary* is formalised in Google DeepMind's `formal-conjectures`
 repository (`FormalConjectures/Wikipedia/SolitaryNumber.lean`). Lean 4 formalisation of
 whichever new lemmas prove tractable is the goal of the final phase.
+
+## Acknowledgements
+
+Filip Fifka ported this certifier to PARI/GP, extended it, and used it to prove that every
+friend of 10 has at least eleven distinct prime factors and exceeds $10^{38}$
+([arXiv:2611.28126](https://arxiv.org/abs/2611.28126)). His paper cites this repository
+at commit `f4ac551` and builds on its documentation, including the split of near-tight
+nodes proposed in [`results/PHASE_1.md`](results/PHASE_1.md) §6.3. Thank you, Filip, for
+the generous acknowledgement, for writing to say so, and for a careful account of a
+soundness gap in the closure count of that commit (his Proposition 7.1). The same gap had
+been found here independently and closed in Block 7 (`results/PHASE_1.md` §7.3 and §7.4);
+his counterexample is now a regression test
+(`tests/test_omega_k.py::test_fifka_prop_7_1_a_later_pin_dividing_an_earlier_residue_is_not_counted_twice`).
+It is a pleasure to see the project used, corrected and taken further.
 
 ## Citing
 

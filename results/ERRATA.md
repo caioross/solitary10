@@ -167,7 +167,8 @@ nothing makes them divide n.
   bound 1, exponent 2.
 
 **Correction:** impose the hypothesis on **every prime q > r**, not only on the prime
-factors of n. More generally, with no hypothesis on σ₋₁(n) at all: if e primes ≡ 1 (mod r)
+factors of n. (The same correction is stated independently in arXiv:2611.28126, after its
+Proposition 4.1, which reports that H. R. Thackeray has confirmed it.) More generally, with no hypothesis on σ₋₁(n) at all: if e primes ≡ 1 (mod r)
 divide σ(n) without dividing n, the same proof gives b ≤ k − 2 + e (the b primes q_{r^i}
 are neither r nor q) and v_r(n) ≤ (k − 1)(k − 2 + e) + c − v_r(σ₋₁(n)).
 

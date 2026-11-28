@@ -115,9 +115,10 @@ run had triggered — PHASE_1.md §7.4, FAILURES.md), and whose k = 9 run has be
 and re-derived
 decision by decision, family by family, with no defect claimed (PHASE_1.md §7.6). The
 finite exponent bound it uses is Thackeray's own (Cor. 6 and Prop. 9). **Not
-load-bearing**: E, E′ and G keep citing the published theorem. A statement beyond the
-literature (ω(N) ≥ 11, i.e. k = 10) is NOT claimed: it was attempted in Block 8 and is
-not obtained (PHASE_1.md §8.8). *(Label of J updated in Block 8: the target-generic
+load-bearing**: E, E′ and G keep citing the published theorem. ω(N) ≥ 11 (k = 10) is NOT
+claimed by this project: it was attempted in Block 8 and is not obtained (PHASE_1.md
+§8.8). It has since been announced by F. Fifka with a port of this code (arXiv:2611.28126,
+preprint; see "Results of others built on this repository" below). *(Label of J updated in Block 8: the target-generic
 partition lets planted friends travel through the real partition, every primality claim
 above 2⁶⁴ is proved, `n_order` is no longer consumed; see below.)*
 
@@ -145,6 +146,18 @@ No new statement about 10. What changed:
   ω = 10 needs three (PHASE_1.md §8.8, FAILURES.md). `[HEURISTIC: measured size of the
   obstruction, 47.5 million nodes in 4 h without leaving a₁ = 2]`
 - **New corrigendum** E6 below (Corollary 6 of arXiv:2310.15900).
+
+## Results of others built on this repository
+
+| Statement | Source | Status here |
+|---|---|---|
+| Every friend of 10 has ω(N) ≥ 11 | F. Fifka, arXiv:2611.28126 (v1, 18 Nov 2026; math.GM preprint, not refereed) — a PARI/GP port and extension of this certifier, citing commit f4ac551 | Cited, not reproduced: read in full and spot-checked (literature/note_2611.28126.md); the k = 10 run (157 210 962 nodes) is not re-run here. Not used as a hypothesis by any result of this file |
+| A friend of 10 exceeds 10³⁸ | same, Corollary 9.1: ω ≥ 11 plus the bounded search of this repository (ported) to B = 10³⁸ for k = 11–14 | Cited, not reproduced: the size argument for k ≥ 15 checked exactly; the bounded search not re-run here. G (10³²) remains this project's own certificate |
+| The closure count of commit f4ac551 is unsound (Proposition 7.1) | same, Section 7 | `[VERIFIED-NUMERICALLY: exact arithmetic on the counterexample]` — found independently here as defect 2 of PHASE_1.md §7.4 and closed in §7.3 item 3 before the paper; its counterexample is the regression test `tests/test_omega_k.py::test_fifka_prop_7_1_a_later_pin_dividing_an_earlier_residue_is_not_counted_twice`. No result of this project depended on the faulty count (§7.4) |
+
+Reproducing ω(N) ≥ 11 independently, with this project's own proofs of the band machinery
+(saturation dichotomy, region step, saturated listing), planted friends and proved
+primality, is the candidate next block.
 
 ## Numerical verifications
 

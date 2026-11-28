@@ -1111,6 +1111,36 @@ def test_block7_residue_unknowns_counts_and_reveals():
     assert _residue_unknowns([], {p1}) == ({p1}, 0)
 
 
+def test_fifka_prop_7_1_a_later_pin_dividing_an_earlier_residue_is_not_counted_twice(monkeypatch):
+    # Proposition 7.1 of arXiv:2611.28126 (F. Fifka): sigma(1091^2) = 1191373 is prime and
+    # sigma(50038757^2) = 1191373 * 2101673659 (52 bits, both factors prime). With a
+    # factoring budget below 52 bits and the fixed primes closed in the order 50038757,
+    # 1091, the count "pins + 2 per residue" of the Block 6 code (f4ac551) gives
+    # 1 + 2 = 3 > s = 2 and kills a node whose closure needs exactly two new primes.
+    # The coprime-base refinement of Block 7 (results/PHASE_1.md, section 7.3 item 3;
+    # the same defect is defect 2 of section 7.4) reveals the pin inside the residue.
+    from core import omega_k
+    from core.omega_k import _novos_e_resto, _residue_unknowns
+
+    monkeypatch.setattr(omega_k, "FATORA_BITS", 40)
+    p3, q1 = 1091, 50038757
+    u, v = 1191373, 2101673659
+    permitidos = {3, 5, p3, q1}
+    s = 2
+
+    pins_q1, resto_q1 = _novos_e_resto(q1 * q1 + q1 + 1, permitidos, s)
+    assert pins_q1 == () and resto_q1 == u * v      # residue left unfactored
+    pins_p3, resto_p3 = _novos_e_resto(p3 * p3 + p3 + 1, permitidos, s)
+    assert pins_p3 == (u,) and resto_p3 == 1        # u pinned afterwards
+
+    # the old rule: one pin plus two for the residue exceeds the two slots
+    assert len(pins_p3) + 2 > s
+    # the refined count: u divides the residue, so v is revealed and nothing is left over
+    pins, extra = _residue_unknowns([resto_q1], set(pins_q1) | set(pins_p3))
+    assert pins == {u, v} and extra == 0
+    assert len(pins) + extra <= s                    # the node stays alive
+
+
 def test_block7_coprime_residues_of_two_fixed_primes_kill_with_two_slots(monkeypatch):
     # sigma(7^42) = Phi_43(7) and sigma(11^42) = Phi_43(11) left unfactored (factoring
     # budget forced to 0): each residue hides >= 2 unknown primes; they are coprime,
