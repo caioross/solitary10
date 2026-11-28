@@ -309,4 +309,4 @@ It is a pleasure to see the project used, corrected and taken further.
 Code is released under the MIT License ([`LICENSE`](LICENSE)); prose, proofs and
 reports under CC BY 4.0 ([`LICENSE-DOCS`](LICENSE-DOCS)).
 
-"It's curious: I have infinite possibilities to find someone for the number 10, but, for me, a few billion seem insufficient."
+"Destiny, thou wert cruel: thou bestowed infinity upon the number 10, yet granted me only the finitude of billions."
