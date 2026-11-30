@@ -1,5 +1,7 @@
 # Is 10 a solitary number?
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24667638.svg)](https://doi.org/10.5281/zenodo.24667638)
+
 A computational and structural attack on a small open problem in elementary number
 theory, run under a strict labelling discipline: every statement in this repository
 carries an explicit epistemic tag, nothing is called *proved* until it has a written
@@ -302,6 +304,7 @@ It is a pleasure to see the project used, corrected and taken further.
   author = {Comitre Rossi, Caio},
   title  = {solitary10: a certified computational attack on the solitude of 10},
   year   = {2026},
+  doi    = {10.5281/zenodo.24667638},
   url    = {https://github.com/caioross/solitary10}
 }
 ```
