@@ -1,6 +1,14 @@
 # Is 10 a solitary number?
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24667638.svg)](https://doi.org/10.5281/zenodo.24667638)
+[![ORCID](https://img.shields.io/badge/ORCID-0009--0007--7993--1033-a6ce39?logo=orcid&logoColor=white)](https://orcid.org/0009-0007-7993-1033)
+[![arXiv](https://img.shields.io/badge/cited%20in-arXiv%3A2611.28126-b31b1b)](https://arxiv.org/abs/2611.28126)
+
+**Author:** Caio Comitre Rossi, independent researcher
+([ORCID 0009-0007-7993-1033](https://orcid.org/0009-0007-7993-1033)) ·
+**Project page:** [solitary10.caiorossi.com](https://solitary10.caiorossi.com) ·
+**Archived release:** [Zenodo, DOI 10.5281/zenodo.24667638](https://doi.org/10.5281/zenodo.24667638) ·
+**Wikidata:** [Q142338023](https://www.wikidata.org/wiki/Q142338023)
 
 A computational and structural attack on a small open problem in elementary number
 theory, run under a strict labelling discipline: every statement in this repository
@@ -17,7 +25,10 @@ that a friend of 10 would exceed $10^{38}$ (arXiv:2611.28126, preprint; see
 [Acknowledgements](#acknowledgements)). The least friend of 10, if it exists, exceeds
 $10^{32}$ — a certified bound, two orders of magnitude beyond the uncertified one in
 the literature. Along the way, seven defects in five recent papers were found and
-proved; six of them are written up as a corrigenda note.
+proved; six of them are written up as a corrigenda note, submitted on 29 November 2026
+to the *Annals of the West University of Timișoara, Mathematics and Computer Science*
+and under consideration there (the authors of the papers concerned were notified
+first).
 
 ---
 
@@ -97,7 +108,11 @@ into a later paper.
 | E6 | arXiv:2310.15900 Cor. 6 | false as printed: the hypothesis must hold for every prime $q > r$, not only for the prime factors of $n$ ($n = 11^2 \cdot 5^{604}$); the theorem $\omega(N) \ge 10$ is not affected | `PROVED` |
 
 Catalogue (whose numbering the table follows): [`results/ERRATA.md`](results/ERRATA.md).
-Manuscript, E1–E5 so far:
+Status: the note *Corrigenda and remarks on some recent results concerning friends of
+10 and 20*, covering E1–E6, was submitted to the *Annals of the West University of
+Timișoara, Mathematics and Computer Science* on 29 November 2026; it is not yet accepted,
+and a preprint will be posted on arXiv once the authors concerned have had time to
+reply. The working manuscript in this repository still covers E1–E5:
 [`publication/errata_friends_of_10.tex`](publication/errata_friends_of_10.tex), with its
 submission notes in [`publication/SUBMISSION_GUIDE.md`](publication/SUBMISSION_GUIDE.md).
 
