@@ -5,6 +5,7 @@ type: software
 authors:
   - family-names: "Comitre Rossi"
     given-names: "Caio"
+    orcid: "https://orcid.org/0009-0007-7993-1033"
 repository-code: "https://github.com/caioross/solitary10"
 abstract: >-
   Exact-arithmetic search machinery and structural results bearing on the open
