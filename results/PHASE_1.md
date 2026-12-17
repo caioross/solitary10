@@ -2490,9 +2490,12 @@ Nothing was found; what was checked:
   was started directly at every consistent node containing N₀ (every subset of the primes
   known; lo ∈ {the prime below U₁, U₁ − 1, random}; hi ∈ {None, U₁, the prime above U₁,
   U₁ + 50}; four modes of `fixos`/`minimos` equal to the true exponents with `maximos` at
-  or above them): at the time of the report 22 of the 27 signatures were done, 9 528 node
-  starts, 9 428 complete, 94 stopped by the node or time limit, 6 refused
-  (`NaoCertificavel`, not a kill), **0 false kills**, 0 "complete but not found".
+  or above them): all 27 signatures done, 10 748 node starts, 10 580 complete, 94 stopped
+  by the node or time limit, 6 refused (`NaoCertificavel`, not a kill), 68 refused at the
+  target itself (the four inadmissible signatures of the list), **0 false kills**,
+  0 "complete but not found". Across A–E: 1 863 end-to-end planted runs (1 291 found,
+  528 inadmissible targets, 44 inconclusive at budget with no kill on the friend's path),
+  10 748 node-level starts and about 78 000 brute-force checks of the integer helpers.
 - *Is every site really exercised?* Over-strong variants injected at run time at each S3
   and S4 site, on the 75 bounded planted friends plus eight feeder shapes: the level caps
   with e + 1 lose 24 of 83 friends; the cor6 cap minus 2 loses 2 (R01, R15); the a₁-range
