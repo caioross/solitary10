@@ -6,7 +6,8 @@ text, and certified by `experiments/verifica_erratas.py` + `tests/test_erratas.p
 
 Publication material: `publication/errata_friends_of_10.tex` (the note) and
 `publication/SUBMISSION_GUIDE.md` (procedure). Entry E6 was added on 2026-11-11
-(Phase 1, Block 8) and is not yet in that note.
+(Phase 1, Block 8) and is not in the committed note; the note as submitted on 2026-11-29
+covered E1–E6 (submission record at the end of this file).
 
 ## Exact sources checked in this pass
 
@@ -241,3 +242,20 @@ PDF and in the ar5iv HTML) and a web search for an erratum or corrigendum to the
 **None found.** The statement and the proof step of E6 are the same in v1, in v2 and in
 the published version (Indag. Math. 35 (2024), statement on p. 600, proof step on
 p. 601), so the defect is in the journal text as well.
+
+## Submission record (2026-11-29)
+
+Written on 2026-12-05 (Phase 1, Block 9) from what the author could supply. Where a
+fact was not written down at the time it is marked *not recorded*; no date or name below
+is reconstructed.
+
+| Item | Record |
+|---|---|
+| Submission | note covering E1–E6, submitted to the *Annals of the West University of Timișoara, Mathematics and Computer Science* on 2026-11-29; not yet accepted |
+| Submitted source file | not available — no copy of the file that was sent was kept (checked with the author on 2026-12-06); `publication/errata_friends_of_10.tex` is the working manuscript and covers E1–E5 only. If the journal's submission system returns a copy, it is to be added to `publication/` unchanged and named as the submitted version |
+| Pre-submission search of 2026-11-29 (arXiv versions read that day, search for a published erratum) | not recorded; the last recorded searches are those of 2026-08-21 (E1–E5) and 2026-11-11 (E6) above |
+| Notification of the authors of P1, P2, P3 and P5 (dates, recipients, replies) | not recorded |
+
+A fresh search, a written notification record and a manuscript covering E1–E6 (a new
+working version, not presented as the submitted text) are to be made before the arXiv
+preprint announced in the README is posted (`publication/SUBMISSION_GUIDE.md` §1–§2).

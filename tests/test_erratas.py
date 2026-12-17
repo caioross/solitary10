@@ -131,7 +131,7 @@ def test_e5_escopo():
     assert [v for r, _, v in linhas if r >= 6] == [False] * 5
 
 
-# ------------------------------------------ E6: Caso-12 do Teorema 1.2 de 2404.00624
+# -------------- block e6 (= ERRATA E5): Case 12 of Theorem 1.2 of arXiv:2404.00624
 def test_caso12_typo_sem_consequencia():
     assert Fraction(381, 361) == I(19, 2)
     assert I(23, 2) == Fraction(553, 529)

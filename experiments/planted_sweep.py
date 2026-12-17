@@ -11,12 +11,18 @@ core.omega6.ALVO = t. Outcomes:
            path of the cover (also a defect);
   REFUSED  NaoCertificavel (no certificate either way);
   BUDGET   stopped after --max-nodes nodes (inconclusive).
+Block 9: --bound B runs every friend with core.omega6.SIZE_BOUND = B (a bounded
+certificate, "no solution N <= B"); B is an integer, 10**E or 1eE (exact), or n0 for
+B = N0, the tightest bound that must still find N0. A friend N0 > B must then not be found
+(ABOVE), and a reported friend above B is a BADFRIEND.
 The grid is deterministic; --stride n keeps every n-th signature of each family.
 
 Usage:
   python experiments/planted_sweep.py                  # the default grid (a few minutes)
   python experiments/planted_sweep.py --preset small   # quick check
   python experiments/planted_sweep.py --jobs 8 --max-nodes 50000
+  python experiments/planted_sweep.py --bound 10**45     # the size-bounded certifier
+  python experiments/planted_sweep.py --bound n0         # B = N0 for every friend
 """
 from __future__ import annotations
 
@@ -80,10 +86,32 @@ def _contains(sig, C, s, lo, fixos, minimos, maximos, hi) -> bool:
             and (hi is None or (len(unk) > 0 and min(unk) <= hi)))
 
 
+def parse_bound(text: str | None) -> int | str | None:
+    """None, "n0", or an exact integer from "123", "10**45" or "1e45" (no float)."""
+    if text is None or text == "n0":
+        return text
+    if "**" in text:
+        base, exp = text.split("**")
+        return int(base) ** int(exp)
+    if "e" in text.lower():
+        mant, exp = text.lower().split("e")
+        return int(mant) * 10 ** int(exp)
+    return int(text)
+
+
+def _N(sig: dict[int, int]) -> int:
+    n = 1
+    for p, a in sig.items():
+        n *= p ** a
+    return n
+
+
 def run_one(args):
-    sig, max_nodes = args
+    sig, max_nodes, bound = args
     t = _I(sig)
     o6.ALVO = t
+    B = _N(sig) if bound == "n0" else bound
+    o6.SIZE_BOUND = B                            # None: the unbounded certifier
     st = ok.StatsK(k=len(sig), light=True)
     real = ok._certifica
     key = tuple(sorted(sig.items()))
@@ -110,8 +138,11 @@ def run_one(args):
     try:
         ok.certifica_omega(len(sig), st, light=True)
         found = {tuple(sorted(a.items())) for a in st.amigos}
-        if not all(_I(a) == t for a in st.amigos):
+        if not all(_I(a) == t for a in st.amigos) or (
+                B is not None and any(_N(a) > B for a in st.amigos)):
             status = "BADFRIEND"
+        elif B is not None and _N(sig) > B:
+            status = "ABOVE" if key not in found else "BADFRIEND"
         elif key not in found:
             status = "LOST"
         elif dropped:
@@ -125,6 +156,7 @@ def run_one(args):
     finally:
         ok._certifica = real
         o6.ALVO = Fraction(9, 5)
+        o6.SIZE_BOUND = None
     used = {"partition": st.particoes > 0, "pins": st.n_pins > 0,
             "solver": st.ultimos_resolvidos > 0, "tails": st.caudas > 0,
             "cor6": st.cor6_ramos > 0, "split": st.splits > 0}
@@ -137,18 +169,21 @@ def main() -> int:
     ap.add_argument("--stride", type=int, default=1, help="keep every n-th signature (default 1)")
     ap.add_argument("--max-nodes", type=int, default=20000, help="node budget per run (default 20000)")
     ap.add_argument("--jobs", type=int, default=4, help="worker processes (default 4)")
+    ap.add_argument("--bound", default=None,
+                    help="size bound B: an integer, 10**E, 1eE, or n0 (B = N0 per friend)")
     args = ap.parse_args()
+    bound = parse_bound(args.bound)
 
     sigs = list(signatures(PRESETS[args.preset], args.stride))
-    print(f"preset={args.preset} stride={args.stride} max_nodes={args.max_nodes}: "
-          f"{len(sigs)} planted friends", flush=True)
+    print(f"preset={args.preset} stride={args.stride} max_nodes={args.max_nodes} "
+          f"bound={args.bound}: {len(sigs)} planted friends", flush=True)
     t0 = time.perf_counter()
     counts: dict[str, int] = {}
     used_tot: dict[str, int] = {}
     by_k: dict[int, dict[str, int]] = {}
     bad = []
     with ProcessPoolExecutor(max_workers=max(1, args.jobs)) as ex:
-        for sig, status, nos, secs, used in ex.map(run_one, [(s, args.max_nodes) for s in sigs],
+        for sig, status, nos, secs, used in ex.map(run_one, [(s, args.max_nodes, bound) for s in sigs],
                                                    chunksize=8):
             counts[status] = counts.get(status, 0) + 1
             by_k.setdefault(len(sig), {}).setdefault(status, 0)

@@ -51,6 +51,11 @@ from sympy import factorint, nextprime
 from core.cadeias import expoentes_validos_ordens, ordens_impares, v_p
 from core.motor import ALVO, I_pp, sigma_pp, sup_pp
 
+# Block 9: size bound of the bounded certificate (core/omega_k.py, header "SIZE BOUND").
+# None: off. An integer B: the certifiers prove only "no solution N <= B"; read at every
+# call, like ALVO (tests and the workers of experiments/bounded_certifier.py set it).
+SIZE_BOUND: int | None = None
+
 
 class NaoCertificavel(Exception):
     """Cobertura não fechada mecanicamente: NADA é certificado."""
@@ -180,6 +185,16 @@ def _conjunto_completo(S: list[int], stats: Stats6,
         min_suf[i] = min_suf[i + 1] * I_pp(S[i], 2)
 
     exps_atuais: list[int] = []
+    # Block 9, Lemma S4: with SIZE_BOUND = B a signature with prod p^a > B is not a solution
+    # <= B. n_parc[i] = prod_{j < i} S[j]^{a_j} of the current prefix and nmin_suf[i] =
+    # prod_{j >= i} S[j]^{min listas[j]}; a choice whose prefix times nmin_suf of the rest
+    # exceeds B is skipped (integers only). With B = None nothing below changes.
+    B = SIZE_BOUND
+    if B is not None:
+        nmin_suf = [1] * (len(S) + 1)
+        for i in range(len(S) - 1, -1, -1):
+            nmin_suf[i] = nmin_suf[i + 1] * S[i] ** min(listas[i])
+        n_parc = [1] * (len(S) + 1)
 
     def rec(i: int, prod_I: Fraction, soma_v3: int) -> None:
         if soma_v3 > V3:
@@ -212,6 +227,11 @@ def _conjunto_completo(S: list[int], stats: Stats6,
         if prod_I * sup_suf[i] <= ALVO:
             return
         for a in listas[i]:
+            if B is not None:
+                n_novo = n_parc[i] * S[i] ** a
+                if n_novo * nmin_suf[i + 1] > B:
+                    continue                    # Lemma S4: every completion exceeds B
+                n_parc[i + 1] = n_novo
             exps_atuais.append(a)
             rec(i + 1, prod_I * I_pp(S[i], a), soma_v3 + _v3_parcial(S[i], a + 1))
             exps_atuais.pop()

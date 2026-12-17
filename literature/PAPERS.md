@@ -37,8 +37,10 @@ see `note_*.md`.
   (2025), 205–229. (20 = 2²·5, outside the 2p family.) ⚠ its Lemma 23 is the same false
   lemma as Lemma 2.3 of arXiv:2404.00624; the passage analogous to Remark 3.7, however,
   is CORRECT there — see `results/ERRATA.md`.
-- **There is no** (as of 2026-08-20) paper devoted to 15, no improvement on ω ≥ 10, and
-  no uniform theorem for the 2p family — novelty check in results/PHASE_0.md §9.1.
+- **There is no** (as of 2026-08-20) paper devoted to 15 and no uniform theorem for the
+  2p family — novelty check in results/PHASE_0.md §9.1. There is no refereed improvement
+  on ω ≥ 10; ω ≥ 11 is announced in the preprint arXiv:2611.28126 (F. Fifka, v1 of
+  18 Nov 2026, not refereed; reading note `note_2611.28126.md`).
 - Folklore conjecture: 2p is solitary for every prime p ≥ 5.
 - OEIS: A014567 (solitary by gcd), A074902 (known friendly numbers; source of the
   UNCERTIFIED claim "least friend of 10 > 10^30").

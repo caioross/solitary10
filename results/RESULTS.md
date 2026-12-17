@@ -1,6 +1,6 @@
 # RESULTS — labelled statements (rigour rules: `docs/METHODOLOGY.md`)
 
-Last update: 2026-11-11 (Phase 1, Block 8). Details: `PHASE_0.md`, `PHASE_1.md`.
+Last update: 2026-12-17 (Phase 1, Block 9). Details: `PHASE_0.md`, `PHASE_1.md`.
 
 ## Notation
 
@@ -146,6 +146,37 @@ No new statement about 10. What changed:
   ω = 10 needs three (PHASE_1.md §8.8, FAILURES.md). `[HEURISTIC: measured size of the
   obstruction, 47.5 million nodes in 4 h without leaving a₁ = 2]`
 - **New corrigendum** E6 below (Corollary 6 of arXiv:2310.15900).
+
+## Phase 1, Block 9 — size-bounded certifier, census counters, cost probe (PHASE_1.md, Block 9)
+
+No new statement about 10. What changed:
+
+- **Size lemmas S1–S4.** Every friend of the target in a node of the recursive certifier
+  satisfies N ≥ N_C·∏u_i² (u_i the s smallest primes above lo outside C), the smallest
+  unknown of an index fallback is at most ⌊(B/N_C)^{1/2s}⌋, a fixed or minimum exponent
+  and every feeder level must fit under B, and a complete signature above B is not a friend
+  ≤ B. With `core.omega6.SIZE_BOUND = B` the certifier proves the bounded statement "no
+  friend with ω(N) = k and N ≤ B" or refuses; with `None` the code path is the old one and
+  every frozen count of Blocks 3–8 is unchanged. `[PROVED: header of core/omega_k.py,
+  experiments/check_size_lemmas.py, adversarial pass PHASE_1.md §9.7]` — a statement about
+  the nodes, not about ω(N).
+- **Bounded runs** (`experiments/bounded_certifier.py`, PHASE_1.md §9.6): k = 10 at 10⁴⁵
+  closes in 33 211 695 nodes with 0 friends, 0 refusals and no primality claim ≥ 2⁶⁴
+  (1.45 CPU-hours); k = 9 at 10³², 10⁴⁰, 10⁴⁵ and k = 13, 14, 15, 16 at 10⁴⁵ close too;
+  no friend of 10 has seventeen or more prime factors below 10⁴⁵ (the product of the
+  seventeen smallest admissible primes squared has 49 digits). `[VERIFIED-NUMERICALLY:
+  the stated (k, B), shard files of one code version; the production statement "the least
+  friend of 10 exceeds B*" with its full label is the object of Block 10, after the k = 11
+  and k = 12 trees at 10⁴⁵ are run]`
+- **Census of k = 10 without a bound** (PHASE_1.md §9.3): 17 542 617 nodes before the
+  survey stopped at 1 671 wide index fallbacks, all in one family under the node
+  {5, 7, 11, 13, 31, 97} with a₁ = 2 and four unknowns; that family dies by S1 for every
+  B ≤ 10⁵². `[VERIFIED-NUMERICALLY: survey with --span-cap 1e6; not a certificate]`
+- **Cost of a primality certificate** (PHASE_1.md §9.5): seconds below 900 bits, 387 s at
+  1 500 bits, 6 178 s at 1 797 bits, unfinished in 2 400 s at 3 000 bits, on one loaded
+  core. `[HEURISTIC: one number per size]`
+- **Records** (PHASE_1.md §9.0): the submission record of the corrigenda note, with the
+  unrecorded items marked as such; `CITATION.cff` version 1.0.0.
 
 ## Results of others built on this repository
 

@@ -28,6 +28,9 @@ loosens a bound, is killed by the exact lower end of the range of a1, cor6_pool_
 cor6_wild_known by the value of the bound at s = 0, and cor6_wild_unknown and
 cor6_drop_top (EXPECTED_SURVIVORS) by its value A = 10 at s = 2 in
 tests/test_planted.py::test_finite_exponent_bound_kills_exactly_below_the_bound.
+Block 9 added six mutants of the size bound (SIZE_MUTANTS: size_ge, size_lo_inclusive,
+size_keepC, size_cap_2s_plus, size_float, size_maximos), each making the bound of Lemma S1
+or the cap of Lemma S2 too strong; they are judged by tests/test_size_bound.py.
 
 Usage:
   python experiments/planted_mutations.py              # all mutants, 6 in parallel
@@ -311,6 +314,33 @@ VERIFIER_MUTANTS: list[tuple[str, str, str, str]] = [
 ]
 TARGET_OF = {name: ("core/primality.py", "tests/test_primality.py") for name, *_ in VERIFIER_MUTANTS}
 
+# Block 9: mutants of the size bound (core/omega_k.py, header "SIZE BOUND"), judged by
+# tests/test_size_bound.py. Each one makes the bound too strong somewhere, so that a friend
+# N0 <= B could be dropped.
+SIZE_MUTANTS: list[tuple[str, str, str, str]] = [
+    ("size_ge", "S1: the node is killed also when N_min = B",
+     "    if B is not None and _n_min_node(C, s, lo, fixos, minimos) > B:",
+     "    if B is not None and _n_min_node(C, s, lo, fixos, minimos) >= B:"),
+    ("size_lo_inclusive", "S1: the u_i start one prime too high (the first prime above lo "
+     "treated as if it were known)",
+     "    out: list[int] = []\n    q = lo\n    while len(out) < s:",
+     "    out: list[int] = []\n    q = _proximo_primo(lo)\n    while len(out) < s:"),
+    ("size_keepC", "S2: B divided by the S1 bound of the node, the unknowns counted twice",
+     "        cap = _cap_indice(_n_c(C, fixos, minimos), s, B)   # Block 9, Lemma S2",
+     "        cap = _cap_indice(_n_min_node(C, s, lo, fixos, minimos), s, B)"),
+    ("size_cap_2s_plus", "S2: root of degree 2s + 1",
+     "    return _iroot(B // n_c, 2 * s)",
+     "    return _iroot(B // n_c, 2 * s + 1)"),
+    ("size_float", "S2: the root taken in floating point",
+     "    return _iroot(B // n_c, 2 * s)",
+     "    return int((B // n_c) ** (1 / (2 * s)))"),
+    ("size_maximos", "S1: upper bounds (maximos) taken as exponents of the lower bound",
+     "    if B is not None and _n_min_node(C, s, lo, fixos, minimos) > B:",
+     "    if B is not None and _n_min_node(C, s, lo, fixos, {**minimos, **maximos}) > B:"),
+]
+MUTANTS = MUTANTS + SIZE_MUTANTS
+TARGET_OF.update({name: (TARGET, "tests/test_size_bound.py") for name, *_ in SIZE_MUTANTS})
+
 EXPECTED_SURVIVORS: dict[str, str] = {
     "cor6_wild_unknown": "not a defect: with one wildcard fewer for the unknowns the finite "
                          "exponent bound is still valid (each unknown U has slack: either "
@@ -350,9 +380,12 @@ def _copy_tree(dest: Path) -> None:
     (dest / "tests").mkdir()
     shutil.copy2(ROOT / "tests" / "test_planted.py", dest / "tests" / "test_planted.py")
     shutil.copy2(ROOT / "tests" / "test_primality.py", dest / "tests" / "test_primality.py")
+    shutil.copy2(ROOT / "tests" / "test_size_bound.py", dest / "tests" / "test_size_bound.py")
     shutil.copytree(ROOT / "data", dest / "data")
     (dest / "experiments").mkdir()
     shutil.copy2(ROOT / "experiments" / "planted_sweep.py", dest / "experiments" / "planted_sweep.py")
+    shutil.copy2(ROOT / "experiments" / "check_size_lemmas.py",
+                 dest / "experiments" / "check_size_lemmas.py")
     if (ROOT / "conftest.py").exists():
         shutil.copy2(ROOT / "conftest.py", dest / "conftest.py")
 

@@ -188,6 +188,61 @@ BLOCK 7 — B_min SPLIT OF A NEAR-TIGHT NODE (written in English, as everything 
   (m decreases; hi and prod_sup do not change along them, so no split occurs inside),
   and after a split no second split happens before (s, free) decreases: after (a)
   the tails apply, after (b) the precondition lo < B-1 fails.
+
+BLOCK 9 — REFUSAL GUARDS. A decline returns the open case to steps 4-6 or to the index
+  fallback; it never kills. (i) The last-unknown solver visits at most SOLVER_LEAVES
+  exponent vectors per call (all ell together); past that the WHOLE solver declines, as
+  with the SOLVER_BITS gate. The full enumeration visits a fixed set of vectors, so the
+  decision to decline does not depend on the order of the visits. (ii) _e_ordem receives
+  the primes of m from the caller (minimal divisors of a divisor set the caller already
+  holds) and otherwise factors m only up to FATORA_BITS, answering True ("keep the
+  candidate", decided exactly afterwards by sigma_fecha_em) above it; a False answer is a
+  proof for any divisor c > 1 of m used in place of a prime (see its docstring).
+
+BLOCK 9 — SIZE BOUND. core.omega6.SIZE_BOUND = B (None: off, and the code path is the
+  earlier one, statement for statement). With B set, the certifier proves the weaker
+  statement "no solution N <= B with omega(N) = k" (a bounded certificate), and may kill
+  a node all of whose friends exceed B. Notation: a node is (C, s, lo, fixos, minimos,
+  maximos, hi); a friend N = prod_{p in S} p^{a_p} is IN the node when C ⊆ S,
+  |S - C| = s, every unknown U in S - C is > lo, a_p = fixos[p] on fixos,
+  minimos[p] <= a_p <= maximos[p] where given, and U_1 <= hi when hi is set (the
+  predicate of the path check of Block 8, tests/test_planted.py::_contains). Every a_p
+  is even and >= 2 (N is an odd square). Put e_p = fixos[p] if p is fixed, else
+  minimos.get(p, 2), N_C = prod_{p in C} p^{e_p}, and u_1 < ... < u_s the s smallest
+  primes > lo that are not in C.
+  S1 (node bound). Every friend in the node has N >= N_min := N_C · prod_{i<=s} u_i^2.
+     Proof: a_p >= e_p for p in C (equal if fixed; a minimum is a lower bound; otherwise
+     a_p >= 2). The unknowns U_1 < ... < U_s are distinct primes > lo outside C, so the
+     i-th of them is at least the i-th smallest such prime: U_i >= u_i; and a_U >= 2.
+     The facts used about the certifier are only that the unknowns of every node are
+     > lo and outside C: the root has C = {5}, lo = 5 (5 is the least prime of N); a
+     child of the index loop has lo = q, its new prime (the loop enumerates the
+     smallest unknown, so the others are > q); split (b) sets lo = B meaning U_1 > B;
+     split (a2) pins B = U_1 and sets lo = B; every other child keeps lo, and a pin
+     <= lo kills, so pins and the remaining unknowns are > lo; a residue stands for
+     unknowns of the node (counted in s), hence > lo. Nothing from maximos or hi enters
+     a lower bound. Kill iff N_min > B (N_min = B is live).
+  S2 (index cap). In the index fallback the child for q is the friend's smallest unknown
+     U_1 = q, and U_i > q for i >= 2, so N >= N_C·q^(2s): a friend N <= B has
+     q^(2s) <= B // N_C (an integer below B/N_C), i.e. q <= _iroot(B // N_C, 2s). The
+     loop stops past that cap, and the refusal guard measures the interval up to it.
+  S3 (exponent caps). A child that commits p to a fixed exponent a or to a minimum a
+     has, by S1 applied to the child, N_min(child) = N_min(node)·p^(a - e_p); it holds no
+     friend <= B iff that exceeds B. The same with a level: a known feeder q with
+     ell^j | a_q + 1 has a_q >= ell^j - 1, so a budget case that gives q a level j holds
+     no friend <= B when N_min·q^(ell^j - 1 - e_q) > B; when the unknowns carry r >= 1
+     levels, one of them carries at least ceil(r/s), its exponent is >= ell^ceil(r/s) - 1
+     and it is >= u_1, so N >= N_min·u_1^(ell^ceil(r/s) - 3). Sites: the range of a1 in
+     _particao, the exact branches and the tail of _ramos_expoente, the bound A_r of
+     _ramos_cor6, the per-feeder level caps k_max of _casos_ell (also inside the count
+     that precedes the MAX_ASSIGNMENTS refusal) and its open cases.
+  S4 (leaf). At s = 0 a signature with prod p^(a_p) > B is not a friend <= B:
+     core.omega6._conjunto_completo prunes a partial product times the least exponents
+     of the remaining primes above B.
+  Every comparison is an integer one (products, floor division, _iroot); no float. An
+  alternative form through sigma(p^a) <= sigma(N) = (num/den)·N is not used.
+  Equality N = B is always live. The stats count mortos_tamanho (S1 kills) and cap_indice
+  (fallbacks whose interval S2 shortened).
 """
 from __future__ import annotations
 
@@ -247,6 +302,21 @@ class StatsK:
     n_pins: int = 0                    # number of pin cases (always counted)
     light: bool = False                # True: do not keep the `conjuntos` and `pins` lists
                                        # (millions of entries in long runs); counters only
+    # Block 9: census counters. Nothing in the certifier reads them (no decision depends on
+    # them); they measure where the work goes.
+    index_span_max: int = 0            # widest interval (q, topo] of an index fallback
+    index_primes_est: int = 0          # sum over fallbacks of span // log-estimate (integer)
+    index_fallbacks: dict = field(default_factory=dict)   # (s, a1) -> [count, span sum, span max]
+    solver_leaves_max: int = 0         # most exponent vectors visited by one solver call
+    e_ordem_calls: int = 0             # calls of _e_ordem (large-prime lemma)
+    size_gate_declines: int = 0        # solver declined by SOLVER_BITS
+    leaves_declines: int = 0           # solver declined by SOLVER_LEAVES
+    cor6_s1_calls: int = 0             # _ramos_cor6 called with s = 1
+    fixos_com_resto: int = 0           # all of C fixed, no pin, an unfactored residue
+    # Block 9: size bound (non-zero only when core.omega6.SIZE_BOUND is set)
+    mortos_tamanho: int = 0            # nodes killed by Lemma S1 (N_min > SIZE_BOUND)
+    cap_indice: int = 0                # index fallbacks whose interval Lemma S2 shortened
+    max_claim_bits: int = 0            # largest primality claim of the ledger (if enabled)
 
 
 ORDEM_BITS = 80           # (r-1) com mais bits: r é "grande" — nunca fatoramos r - 1
@@ -256,6 +326,7 @@ PIN_BITS = 20000          # Phi_d(q) com mais bits que isto nao e testado (gate 
 CACHE_MAX = 1 << 16       # bound of the lru_cache memos of this module, except _alvo_de (256);
                           # core/cadeias.py hard-codes the same value; core/motor.py's are unbounded
 SOLVER_BITS = 60_000      # last-unknown solver declines when Phi_ell(U_max) has more bits than this
+SOLVER_LEAVES = 10**6     # Block 9: the solver declines (as a whole) past this many exponent vectors
 MAX_INDEX_SPAN = 2 * 10**8  # the index enumeration refuses (NaoCertificavel) wider intervals
 MAX_ASSIGNMENTS = 2_000_000  # _casos_ell refuses (NaoCertificavel) more budget assignments than this
 _PRUNE_FEEDERS = True     # tests only: False restores the unpruned enumeration of _casos_ell
@@ -454,6 +525,70 @@ def _iroot(n: int, e: int) -> int:
         x = y
 
 
+# ---------------------------------------------------------------------------
+# Block 9: size bound (header "SIZE BOUND", Lemmas S1-S4). Every helper is integer-only and
+# is called only when core.omega6.SIZE_BOUND is not None.
+# ---------------------------------------------------------------------------
+
+@lru_cache(maxsize=CACHE_MAX)
+def _u_menores(lo: int, s: int, excl: tuple[int, ...]) -> tuple[int, ...]:
+    """u_1 < ... < u_s: the s smallest primes > lo not in excl (Lemma S1; excl = the primes
+    of C above lo)."""
+    out: list[int] = []
+    q = lo
+    while len(out) < s:
+        q = _proximo_primo(q)
+        if q not in excl:
+            out.append(q)
+    return tuple(out)
+
+
+def _n_c(C: list[int], fixos: dict[int, int], minimos: dict[int, int]) -> int:
+    """N_C = prod_{p in C} p^{e_p}, e_p = fixos[p] if fixed, else minimos.get(p, 2)."""
+    n = 1
+    for p in C:
+        n *= p ** (fixos[p] if p in fixos else minimos.get(p, 2))
+    return n
+
+
+def _n_min_node(C: list[int], s: int, lo: int, fixos: dict[int, int],
+                minimos: dict[int, int]) -> int:
+    """Lemma S1: every friend in the node (C, s, lo, fixos, minimos, ...) has
+    N >= N_C · prod_{i <= s} u_i^2."""
+    n = _n_c(C, fixos, minimos)
+    for u in _u_menores(lo, s, tuple(p for p in C if p > lo)):
+        n *= u * u
+    return n
+
+
+def _cap_indice(n_c: int, s: int, B: int) -> int:
+    """Lemma S2: in the index fallback the smallest unknown q of a friend N <= B satisfies
+    q <= floor((B // N_C)^(1/(2s))) (0 when N_C > B)."""
+    return _iroot(B // n_c, 2 * s)
+
+
+def _cabe(n_min: int, p: int, e: int, B: int) -> bool:
+    """Is n_min · p^e <= B? (e >= 0; integers only; p^e is never formed when e alone
+    already exceeds the bits of B, since p >= 2 then gives p^e > B.)"""
+    if e <= 0:
+        return n_min <= B
+    if e >= B.bit_length():
+        return False
+    return n_min * p ** e <= B
+
+
+def _cap_expoente(n_min: int, p: int, e_p: int, B: int) -> int:
+    """Lemma S3: the largest exponent a with n_min · p^(a - e_p) <= B, where n_min is the S1
+    bound of the node (which counts p^{e_p}); e_p - 1 when even a = e_p exceeds B."""
+    if n_min > B:
+        return e_p - 1
+    a, x = e_p, n_min                    # invariant: x = n_min · p^(a - e_p) <= B
+    while x * p <= B:
+        x *= p
+        a += 1
+    return a
+
+
 # Block 8: ledger of primality claims (core.primality.record_claim). Every integer the
 # certifier relies on being prime on the word of sympy is recorded when it is >= 2^64:
 #   - a True answer of isprime                       -> _primo;
@@ -464,7 +599,8 @@ def _iroot(n: int, e: int) -> int:
 #     (in the 9/5 runs they stay below 2^33). What the certifier relies on is the other
 #     direction, that nextprime never skips a prime (the index loop, the hi test,
 #     _sup_prox_excl, _solucoes_phi and _cota_L_desconhecidos would otherwise miss a
-#     case). nextprime reads sympy's sieve below its end and otherwise tests every
+#     case; Block 9: so would _u_menores, whose u_i would come out too large and make
+#     the size bound of Lemma S1 too strong). nextprime reads sympy's sieve below its end and otherwise tests every
 #     6j - 1 and 6j + 1 above its argument in increasing order with isprime, so it skips
 #     a prime only through a False answer of isprime on that prime, one of the False
 #     answers listed below (a proof below 2^64, a hypothesis of the label above it).
@@ -765,16 +901,34 @@ def _ordem_e_potencia(q: int, r: int, ell: int, j: int) -> bool:
     return pow(q, ell**j, r) == 1 and pow(q, ell ** (j - 1), r) != 1
 
 
-def _e_ordem(p: int, r: int, m: int) -> bool:
-    """ord_r(p) == m?  (r primo, r ∤ p; só m é fatorado, nunca r - 1). m is factored by
-    sympy.factorint, with no size gate, whenever p^m ≡ 1 (mod r). Case (B1) of
-    _expoentes_com_primo_grande passes m = ell·e of up to ~160 bits, where factorint may
-    not finish: a possible stall, never a wrong answer. The 9/5 runs with k <= 9 never
-    call _expoentes_com_primo_grande (results/PHASE_1.md 7.4). Fix for a later block:
-    pass the primes of m ({ell} and the primes of e), which the caller knows."""
+def _e_ordem(p: int, r: int, m: int, primos: list[int] | None = None,
+             stats: StatsK | None = None) -> bool:
+    """ord_r(p) == m?  (r primo, r ∤ p; never factors r - 1).
+    Block 9: `primos` is a list of divisors > 1 of m that the caller already knows (the
+    minimal odd divisors > 1 of m, i.e. its primes; _primos_minimos). Without it, m is
+    factored by sympy.factorint only up to FATORA_BITS; above that the call DECLINES and
+    answers True. Soundness: False is returned only when p^(m/c) ≡ 1 (mod r) for some
+    divisor c > 1 of m, which proves ord_r(p) | m/c < m, whatever c is (prime or not); a
+    missing prime of m can only turn a False into a True. Every caller treats True as
+    "keep the candidate a_p + 1 = m", which sigma_fecha_em then decides exactly, so a
+    decline (True) never kills and never adds a friend. Earlier blocks factored m with no
+    size gate: a possible stall at ~160 bits, never a wrong answer."""
+    if stats is not None:
+        stats.e_ordem_calls += 1
     if pow(p, m, r) != 1:
         return False
-    return all(pow(p, m // ell, r) != 1 for ell in _fatores_primos(m))
+    if primos is None:
+        if m.bit_length() > FATORA_BITS:
+            return True                       # decline: keep the candidate
+        primos = list(_fatores_primos(m))
+    return all(pow(p, m // ell, r) != 1 for ell in primos)
+
+
+def _primos_minimos(divs: set[int]) -> list[int]:
+    """The elements of a set of divisors > 1 that no other element divides (for the
+    complete set of odd divisors > 1 of an odd m, exactly the primes of m). No primality
+    claim is made: _e_ordem is sound with any divisors > 1 of m."""
+    return sorted(d for d in divs if not any(e < d and d % e == 0 for e in divs))
 
 
 def _grandes(C: list[int]) -> list[int]:
@@ -924,17 +1078,30 @@ def _L_de(C: list[int]) -> set[int] | None:
     return out
 
 
+class _SolverDeclina(Exception):
+    """Block 9: raised inside the solver when it visits more than SOLVER_LEAVES exponent
+    vectors; _ultimo_desconhecido turns it into a decline of the whole solver (None)."""
+
+
 def _solucoes_phi(ell: int, eps: int, C_ell: list[int], R_max: int,
-                  exp_max: dict[int, int], lo: int, C_set: set[int]) -> set[int]:
+                  exp_max: dict[int, int], lo: int, C_set: set[int],
+                  folhas: list[int] | None = None) -> set[int]:
     """Primos U > lo, fora de C, com Phi_ell(U) = ell^eps · prod_{q em C_ell} q^{e_q},
     produto <= R_max e e_q <= exp_max[q] quando q tem uma cota em exp_max (Block 8: the
-    caps of _ultimo_desconhecido, for fixed primes of C and for the extras outside C)."""
+    caps of _ultimo_desconhecido, for fixed primes of C and for the extras outside C).
+    Block 9: `folhas` = [vectors visited so far in this solver call]; past SOLVER_LEAVES the
+    search raises _SolverDeclina. The full enumeration visits a fixed set of vectors, so
+    whether the budget is exceeded does not depend on the order of the visits."""
     P_max = R_max // ell**eps
     R_min = _phi_primo(ell, _proximo_primo(lo))
     out: set[int] = set()
 
     def dfs(i: int, P: int) -> None:
         if i == len(C_ell):
+            if folhas is not None:
+                folhas[0] += 1
+                if folhas[0] > SOLVER_LEAVES:
+                    raise _SolverDeclina()
             R = P * ell**eps
             if R < R_min:
                 return
@@ -955,8 +1122,32 @@ def _solucoes_phi(ell: int, eps: int, C_ell: list[int], R_max: int,
     return out
 
 
+# Block 9: what the last call of _ultimo_desconhecido did, read by _particao for the census
+# counters (the signature of the solver stays the one the tests wrap).
+_SOLVER_INFO: dict = {"folhas": 0, "declinio": None}
+
+
 def _ultimo_desconhecido(C: list[int], lo: int, fixos: dict[int, int], k5: int, k3: int,
                          prod_sup: Fraction, hi: int | None = None) -> list[int] | None:
+    """Block 9 wrapper: the solver below with a budget of SOLVER_LEAVES exponent vectors for
+    the whole call (all ell together). Past it the WHOLE solver declines (None), exactly as
+    the SOLVER_BITS gate does: the caller goes on to steps 4-6 or to the index fallback, so
+    a decline is never a kill. _SOLVER_INFO records the vectors visited and the kind of
+    decline ("bits", "leaves" or None)."""
+    folhas = [0]
+    _SOLVER_INFO["declinio"] = None
+    try:
+        out = _ultimo_desconhecido_sem_orcamento(C, lo, fixos, k5, k3, prod_sup, hi, folhas)
+    except _SolverDeclina:
+        _SOLVER_INFO["declinio"] = "leaves"
+        out = None
+    _SOLVER_INFO["folhas"] = folhas[0]
+    return out
+
+
+def _ultimo_desconhecido_sem_orcamento(C: list[int], lo: int, fixos: dict[int, int], k5: int,
+                                       k3: int, prod_sup: Fraction, hi: int | None,
+                                       folhas: list[int]) -> list[int] | None:
     """Candidatos finitos para o único desconhecido U num caso aberto (k5, k3);
     None se nenhuma cota limita o lado direito (prod_sup >= 9/5 com expoente livre
     em C_ell, ou L(C) incompleto por primo grande, or Phi_ell of the bound above
@@ -980,6 +1171,7 @@ def _ultimo_desconhecido(C: list[int], lo: int, fixos: dict[int, int], k5: int, 
         # size gate: Phi_ell of the bounds would have too many bits (large ell): decline
         # the WHOLE solver (skipping one ell would lose cases); the caller goes on
         if (ell - 1) * max(lo.bit_length(), (U_max or 2).bit_length()) > SOLVER_BITS:
+            _SOLVER_INFO["declinio"] = "bits"
             return None
         if U_max is not None:
             R_max = _phi_primo(ell, U_max)
@@ -991,7 +1183,7 @@ def _ultimo_desconhecido(C: list[int], lo: int, fixos: dict[int, int], k5: int, 
             return None
         out: set[int] = set()
         for eps in epss:
-            out |= _solucoes_phi(ell, eps, C_ell, R_max, caps, lo, C_set)
+            out |= _solucoes_phi(ell, eps, C_ell, R_max, caps, lo, C_set, folhas)
         return out
 
     if k5 >= 1:
@@ -1313,6 +1505,10 @@ def _ramos_cor6(C: list[int], s: int, lo: int, fixos: dict[int, int],
                   [r for r in livres if r > R_CHEAP_PROP9]):
         for r in grupo:
             A = _cota_expoente_conhecido(r, C, s, fixos, L, maximos)
+            if A is not None and _o6.SIZE_BOUND is not None:
+                # Block 9, Lemma S3: exponents of r above the size cap exceed SIZE_BOUND
+                A = min(A, _cap_expoente(_n_min_node(C, s, lo, fixos, minimos), r,
+                                         minimos.get(r, 2), _o6.SIZE_BOUND))
             if A is not None and (r not in novos_max or A < novos_max[r]):
                 novos_max[r] = A
         for r in grupo:
@@ -1390,6 +1586,21 @@ def _casos_ell(C: list[int], s: int, lo: int, ell: int, T: int,
                 faltando += 1
             k += 1
         k_max[q] = k if _PRUNE_FEEDERS else T
+    B = _o6.SIZE_BOUND
+    if B is not None:
+        # Block 9, Lemma S3: a free known feeder q at level j has a_q >= ell^j - 1, so the
+        # level is possible for a friend <= B only if n_node · q^(ell^j - 1 - 2) <= B, with
+        # n_node the S1 bound computed with a_q >= 2 (minimos are not passed here; 2 is a
+        # valid lower bound). Applied before the count that precedes MAX_ASSIGNMENTS.
+        n_node = _n_min_node(C, s, lo, fixos, {})
+        for q in conhecidos:
+            if q in fixos:
+                continue
+            k = 0
+            while k < k_max[q] and _cabe(n_node, q, ell ** (k + 1) - 3, B):
+                k += 1
+            k_max[q] = k
+        u1 = _u_menores(lo, s, tuple(p for p in C if p > lo))[0] if s else None
     total = 1
     for q in conhecidos:
         if q not in fixos:
@@ -1420,6 +1631,9 @@ def _casos_ell(C: list[int], s: int, lo: int, ell: int, T: int,
         # restante = parte de T carregada por desconhecidos (cada um com k >= 1)
         if restante > 0 and s == 0:
             return  # morto: não há desconhecido para alimentar
+        if B is not None and restante > 0 and \
+                not _cabe(n_node, u1, ell ** (-(-restante // s)) - 3, B):
+            return  # Block 9, Lemma S3: an unknown feeder would carry an exponent > B
         _fecha(assign, restante)
 
     def _fecha(assign: dict[int, int], restante: int) -> None:
@@ -1619,6 +1833,8 @@ def _particao(C: list[int], s: int, lo: int, stats: StatsK,
     pins_fixos, extra_fixos = _residue_unknowns(restos_fixos, pins_fixos)
     if len(pins_fixos) + extra_fixos > s:
         return []                           # morto
+    if extra_fixos and not pins_fixos and all(q in fixos for q in C):
+        stats.fixos_com_resto += 1          # Block 9 census: all fixed, unfactored residue
     if pins_fixos:
         if min(pins_fixos) <= lo:
             return []                       # morto
@@ -1647,8 +1863,12 @@ def _particao(C: list[int], s: int, lo: int, stats: StatsK,
                                             # C ganha primos que nao alimentam o 5
     faixa = [fixos[5]] if 5 in fixos else range(a1_min, a1_max + 1, 2)
 
+    B = _o6.SIZE_BOUND
     casos5: list[tuple[int, tuple]] = []
     for a1 in faixa:
+        if B is not None and 5 not in fixos and \
+                _n_min_node(C, s, lo, {**fixos, 5: a1}, minimos) > B:
+            break     # Block 9, Lemma S3: this a1 and every larger one exceed B
         if 5 not in fixos:
             r = _novos_de_sigma(5, a1, permitidos, s, sem_fecho)
             if r is None:
@@ -1682,8 +1902,14 @@ def _particao(C: list[int], s: int, lo: int, stats: StatsK,
                 if (dado5, dado3) != (0, 0) and not _viavel_m0(dado5, dado3, C):
                     continue  # morto: a_U+1 exigiria ordens que C não oferece
                 # 3. último desconhecido por equação ciclotômica (Bloco 5)
+                _SOLVER_INFO["folhas"], _SOLVER_INFO["declinio"] = 0, None
                 cands = _ultimo_desconhecido(C, lo, f1, dado5, dado3,
                                              _prod_min_sup(C, f1, minimos, maximos)[1], hi)
+                stats.solver_leaves_max = max(stats.solver_leaves_max, _SOLVER_INFO["folhas"])
+                if _SOLVER_INFO["declinio"] == "bits":
+                    stats.size_gate_declines += 1
+                elif _SOLVER_INFO["declinio"] == "leaves":
+                    stats.leaves_declines += 1
                 if cands is not None:
                     stats.ultimos_resolvidos += 1
                     stats.candidatos_ultimo += len(cands)
@@ -1693,8 +1919,13 @@ def _particao(C: list[int], s: int, lo: int, stats: StatsK,
                     continue
             # 4. ramificação por expoente com cauda
             ramos = _ramos_expoente(C, f1, minimos, maximos, hi)
+            if ramos is not None and B is not None:
+                # Block 9, Lemma S3: an exact branch or a tail whose child bound exceeds B
+                ramos = [r for r in ramos if _n_min_node(C, s, lo, r[0], r[1]) <= B]
             if ramos is None:
                 # 5. cota finita de expoente (Bloco 6) quando o índice degeneraria
+                if s == 1:
+                    stats.cor6_s1_calls += 1
                 ramos6 = _ramos_cor6(C, s, lo, f1, minimos, maximos, hi)
                 if ramos6 is not None:
                     if not ramos6:
@@ -1743,16 +1974,23 @@ def _pinagem(C: list[int], s: int, lo: int, stats: StatsK,
 # ---------------------------------------------------------------------------
 
 def _expoentes_com_primo_grande(p: int, S_peq: frozenset[int], r: int,
-                                extras: frozenset[int], A_r: int) -> list[int]:
+                                extras: frozenset[int], A_r: int,
+                                stats: StatsK | None = None) -> list[int]:
     """Expoentes válidos de p (p != r) em S = S_peq + {r} sem conhecer ord_r(p).
-    Casos (A), (B2), (B1) do cabeçalho; depois reconstrução exata."""
+    Casos (A), (B2), (B1) do cabeçalho; depois reconstrução exata.
+    Block 9: _e_ordem receives the primes of m from the divisors already listed here
+    (_primos_minimos), so nothing is factored in this function."""
     fs = S_peq | {r}
     D = ordens_impares(p, S_peq, extras)
     cand: set[int] = set(_candidatos_m(D))                              # (A)
     for m in D:                                                          # (B2)
-        fora = [d for d in _divisores_impares_maiores_que_1(m) if d not in D]
-        if len(fora) == 1 and _e_ordem(p, r, fora[0]):
-            cand.add(m)
+        divs_m = _divisores_impares_maiores_que_1(m)
+        fora = [d for d in divs_m if d not in D]
+        if len(fora) == 1:
+            d = fora[0]
+            primos_d = _primos_minimos({x for x in divs_m if d % x == 0})
+            if _e_ordem(p, r, d, primos_d, stats):
+                cand.add(m)
     Dl = sorted(D)
     for ell in Dl:                                                       # (B1) composto
         if not _primo(ell):
@@ -1762,11 +2000,13 @@ def _expoentes_com_primo_grande(p: int, S_peq: frozenset[int], r: int,
             if m in D or m in cand:
                 continue
             # divisors of ell·e = divisors(e) + ell·divisors(e): e is an order modulo
-            # a small prime (already factored); ell·e itself (up to ~160 bits) is not
-            # factored here, but _e_ordem below factors it when p^(ell·e) ≡ 1 (mod r)
+            # a small prime (already factored); ell·e itself (up to ~160 bits) is never
+            # factored: its primes are the minimal elements of this divisor set (Block 9)
             div_e = _divisores_impares_maiores_que_1(e)
-            proprios = (div_e | {ell} | {ell * d for d in div_e}) - {m}
-            if all(d in D for d in proprios) and _e_ordem(p, r, m):
+            todos = div_e | {ell} | {ell * d for d in div_e}
+            proprios = todos - {m}
+            if all(d in D for d in proprios) and _e_ordem(p, r, m, _primos_minimos(todos),
+                                                          stats):
                 cand.add(m)
     # (B1) primo: p^{ell-1} < Phi_ell(p) <= ell · r^{A_r}. Impossível assim que
     # (ell-1)(bl(p)-1) >= bl(ell) + A_r·bl(r)  [p^{ell-1} >= 2^{(ell-1)(bl(p)-1)} e
@@ -1823,7 +2063,7 @@ def _listas_expoentes(C: list[int], extras: frozenset[int], stats: StatsK,
     listas = []
     for p in C:
         exps = exps_r if p == r else restringe(
-            p, _expoentes_com_primo_grande(p, S_peq, r, extras, A_r))
+            p, _expoentes_com_primo_grande(p, S_peq, r, extras, A_r, stats))
         if not exps:
             return None
         listas.append(exps)
@@ -1839,6 +2079,10 @@ def _certifica(C: list[int], s: int, lo: int, stats: StatsK,
     minimos = minimos or {}
     maximos = maximos or {}
     stats.nos += 1
+    B = _o6.SIZE_BOUND
+    if B is not None and _n_min_node(C, s, lo, fixos, minimos) > B:
+        stats.mortos_tamanho += 1           # Block 9, Lemma S1: every friend here exceeds B
+        return
     prod_min, prod_sup = _prod_min_sup(C, fixos, minimos, maximos)
 
     if hi is not None:
@@ -1915,6 +2159,22 @@ def _certifica(C: list[int], s: int, lo: int, stats: StatsK,
         topo = min(topo, _cota_indice_U(prod_sup))
     if hi is not None:
         topo = min(topo, hi)
+    cap = None
+    if B is not None:
+        cap = _cap_indice(_n_c(C, fixos, minimos), s, B)   # Block 9, Lemma S2
+        if cap < topo:
+            topo = cap
+            stats.cap_indice += 1
+    span = topo - q
+    if span > 0:                        # Block 9 census (no decision reads these)
+        if span > stats.index_span_max:
+            stats.index_span_max = span
+        stats.index_primes_est += span * 1000 // (693 * topo.bit_length())
+        chave = (s, fixos.get(5))
+        reg = stats.index_fallbacks.setdefault(chave, [0, 0, 0])
+        reg[0] += 1
+        reg[1] += span
+        reg[2] = max(reg[2], span)
     if topo - q > MAX_INDEX_SPAN:
         raise NaoCertificavel(
             f"C={C}, s={s}, fixos={fixos}, hi={hi}: index enumeration over ({q}, {topo}] "
@@ -1923,6 +2183,8 @@ def _certifica(C: list[int], s: int, lo: int, stats: StatsK,
         q = _proximo_primo(q)
         if hi is not None and q > hi:
             return                      # Block 7: the smallest unknown is <= hi
+        if cap is not None and q > cap:
+            return                      # Block 9, Lemma S2: every friend <= B has U_1 <= cap
         if q in fs:
             continue
         filho_sup = prod_sup * sup_pp(q)
@@ -1949,6 +2211,9 @@ def certifica_omega(k: int, stats: StatsK | None = None, light: bool = False) ->
     stats.light = stats.light or light
     stats.k = k
     _certifica([5], k - 1, 5, stats, {}, {}, {}, None)   # Teorema D: 5 é o menor primo
+    if _pr.LEDGER:
+        stats.max_claim_bits = max(stats.max_claim_bits,
+                                   max(x.bit_length() for x in _pr.LEDGER))
     return stats
 
 

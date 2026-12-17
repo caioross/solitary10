@@ -806,13 +806,21 @@ def test_generic_code_reproduces_the_9_5_tree_at_k_8():
         "conjuntos_completos", "completos_mortos_indice", "conjuntos_com_primo_grande",
         "casos_sem_fecho", "ultimos_resolvidos", "candidatos_ultimo", "cor6_ramos",
         "cor6_mortos", "fecho_total_mortos", "splits", "dead_hi", "assinaturas_testadas",
-        "n_pins")}
+        "n_pins",
+        # Block 9: census counters, and the size-bound counters (zero without a bound)
+        "index_span_max", "index_primes_est", "solver_leaves_max", "e_ordem_calls",
+        "size_gate_declines", "leaves_declines", "cor6_s1_calls", "fixos_com_resto",
+        "mortos_tamanho", "cap_indice")}
     assert got == {"nos": 18390, "mortos_min": 243, "ramo_i": 357, "particoes": 5970,
                    "ramos_expoente": 311, "caudas": 311, "conjuntos_completos": 3642,
                    "completos_mortos_indice": 8327, "conjuntos_com_primo_grande": 0,
                    "casos_sem_fecho": 338, "ultimos_resolvidos": 487, "candidatos_ultimo": 37,
                    "cor6_ramos": 17, "cor6_mortos": 0, "fecho_total_mortos": 0, "splits": 20,
-                   "dead_hi": 208, "assinaturas_testadas": 0, "n_pins": 14348}
+                   "dead_hi": 208, "assinaturas_testadas": 0, "n_pins": 14348,
+                   "index_span_max": 2008, "index_primes_est": 12038, "solver_leaves_max": 561,
+                   "e_ordem_calls": 0, "size_gate_declines": 0, "leaves_declines": 0,
+                   "cor6_s1_calls": 0, "fixos_com_resto": 2, "mortos_tamanho": 0,
+                   "cap_indice": 0}
     assert st.amigos == []
 
 

@@ -6,6 +6,14 @@ Material: `errata_friends_of_10.tex` (the note, ready to compile) +
 
 Read section 0 before sending anything.
 
+**Status (2026-12-05).** A version covering E1–E6 was submitted to the *Annals of the
+West University of Timișoara* on 2026-11-29 and is under consideration. The file in this
+folder is the working manuscript and still covers E1–E5; no copy of the submitted
+source was kept, and the pre-submission search of that day and the notification of the
+authors were not recorded (`results/ERRATA.md`, "Submission record"). Before the arXiv
+preprint is posted, the manuscript is to be brought to E1–E6 as a new working version and
+steps 1 and 2 of §1 are to be redone and recorded.
+
 ---
 
 ## 0. Honest framing — what this is and what it is not

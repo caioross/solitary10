@@ -2010,3 +2010,537 @@ above are on the code of this commit, apart from later edits that change no exec
   s = 1), then return to k = 10. An alternative that changes the goal instead of the
   method is Phase 3 of the plan (the family 2p), where the generic target is also the
   right tool.
+
+## Block 9 — Records, census counters, refusal guards, a size-bounded certifier and its cost probe
+
+No new theorem is claimed in this block. Its aim is to make the certifier able to prove the
+weaker, bounded statement "no friend of 10 with ω(N) = k and N ≤ B" and to measure what
+that costs for k = 10, 11, … before any production run.
+
+### 9.0 Records
+
+- `results/ERRATA.md` gained a *submission record* for the note sent on 2026-11-29: the
+  pre-submission search of that day and the notification of the authors were **not
+  recorded** at the time and are marked so, and no copy of the submitted source file was
+  kept; no date and no text was reconstructed. `publication/SUBMISSION_GUIDE.md` states the
+  status, and the committed manuscript remains the working copy covering E1–E5 (the README
+  already said so). Gate G8 is therefore met in the form "recorded as unavailable", not
+  "committed .tex = submitted manuscript".
+- `literature/PAPERS.md`: no refereed improvement on ω ≥ 10; ω ≥ 11 is announced in the
+  preprint arXiv:2611.28126. `CITATION.cff`: version 1.0.0, released 2026-11-29 (the GitHub
+  release). The comment of `tests/test_erratas.py` that called block e6 "E6" now names it
+  ERRATA E5 (the map between the blocks of `verifica_erratas.py` and the catalogue was
+  already in that script's docstring).
+
+### 9.1 The size lemmas (written before the code)
+
+A node is (C, s, lo, fixos, minimos, maximos, hi). A friend N = ∏_{p∈S} p^{a_p} is *in* the
+node when C ⊆ S, |S∖C| = s, every unknown U ∈ S∖C is > lo, a_p = fixos[p] on fixos,
+minimos[p] ≤ a_p ≤ maximos[p] where given, and U₁ ≤ hi when hi is set — the predicate of
+the path check of §8.2 (`tests/test_planted.py::_contains`). Every a_p is even and ≥ 2.
+Write e_p = fixos[p] if p is fixed and e_p = minimos.get(p, 2) otherwise,
+N_C = ∏_{p∈C} p^{e_p}, and u₁ < … < u_s for the s smallest primes > lo that are not in C.
+B is the bound, `core.omega6.SIZE_BOUND` (None switches everything below off).
+
+- **S1 (node bound).** Every friend in the node satisfies N ≥ N_min := N_C · ∏_{i≤s} u_i².
+  *Proof.* a_p ≥ e_p for p ∈ C (equal when fixed; a minimum is a lower bound; otherwise
+  a_p ≥ 2). The unknowns U₁ < … < U_s are distinct primes > lo outside C, so U_i ≥ u_i, and
+  a_U ≥ 2. The only facts about the certifier used are that the unknowns of every node are
+  > lo and outside C. They hold at the root (C = {5}, lo = 5: 5 is the least prime of N,
+  Theorem D) and are preserved by every edge: a child of the index loop has lo = q, its new
+  prime, which is the smallest unknown, so the others exceed it; split (b) sets lo = B
+  with the meaning U₁ > B; split (a2) pins B = U₁ and sets lo = B; every other child keeps
+  lo, and a pin ≤ lo kills, so the pins and the remaining unknowns stay > lo; a residue
+  stands for unknowns of the node already counted in s, hence > lo. Nothing from maximos or
+  hi enters the lower bound. The node is killed iff N_min > B; N_min = B is live.
+- **S2 (index cap).** In the index fallback the child for q has the friend's smallest
+  unknown U₁ = q and U_i > q for i ≥ 2, so N ≥ N_C·q^{2s}. A friend N ≤ B therefore has
+  q^{2s} ≤ ⌊B/N_C⌋ (q^{2s} is an integer), i.e. q ≤ `_iroot(B // N_C, 2s)`. The loop stops
+  past this cap, and the `MAX_INDEX_SPAN` guard measures the interval only up to it.
+- **S3 (exponent caps).** A child that commits a known prime p to a fixed exponent a, or to
+  a minimum a, has N_min(child) = N_min(node)·p^{a−e_p} by S1 applied to the child; it holds
+  no friend ≤ B iff this exceeds B. Levels: a known feeder q with ℓ^j | a_q + 1 has
+  a_q ≥ ℓ^j − 1, so a budget case giving q the level j holds no friend ≤ B when
+  N_min·q^{ℓ^j−1−e_q} > B. When the unknowns carry r ≥ 1 levels of ℓ, one of them carries
+  at least ⌈r/s⌉ (there are at most s unknown feeders), its exponent is ≥ ℓ^{⌈r/s⌉} − 1
+  and it is ≥ u₁, so N ≥ N_min·u₁^{ℓ^{⌈r/s⌉}−3}. Sites: the range of a₁ in `_particao`,
+  the exact branches and the tail of `_ramos_expoente`, the bound A_r of `_ramos_cor6`, the
+  per-feeder level caps of `_casos_ell` (including the exact count that precedes the
+  `MAX_ASSIGNMENTS` refusal) and its open cases.
+- **S4 (leaf).** At s = 0 a signature with ∏ p^{a_p} > B is not a friend ≤ B; the exhaustive
+  phase `core.omega6._conjunto_completo` prunes a partial product times the least
+  admissible exponents of the remaining primes above B.
+
+Every comparison is between integers (products, floor division, `_iroot`); no floating
+point. An alternative form through σ(p^a) ≤ σ(N) = (num/den)·N was noted and is not used.
+Checked by hand at the refused k = 10 node of §8.8 (C = {5, 7, 11, 13, 31, 97, 52361},
+s = 3, lo = 102 507 528, a₅ = 2): N_C = 6.21·10²³, and the cap of S2 on U₁ is 3 423 at
+B = 10⁴⁵ and 502 at 10⁴⁰, far below lo, so S1 already kills the node at its entry.
+
+### 9.2 Code
+
+All of it is in `core/omega_k.py` and `core/omega6.py`, behind `core.omega6.SIZE_BOUND`
+(None by default), plus the census counters, which no decision reads.
+
+- **Census counters** (`StatsK`): the widest index interval of a fallback, an integer
+  estimate of the primes the fallbacks enumerate, the fallbacks by (s, a₁) with count, total
+  and widest span, the most exponent vectors one solver call visits, the calls of `_e_ordem`,
+  the solver declines by `SOLVER_BITS` and by `SOLVER_LEAVES`, the calls of the finite
+  exponent bound with s = 1, and the nodes with every exponent of C fixed, no pin and an
+  unfactored residue. `experiments/survey_omega_k.py --span-cap S` lowers the refusal
+  threshold of the index fallback to S for that run, so that every wider fallback is
+  recorded with its state and skipped (survey semantics, never a certificate). The script
+  ends with an integer summary of the recorded nodes (count, range of the last prime of C,
+  least, median, widest and total span, by s and a₁), which `--from-log` recomputes from a log.
+- **Refusal guards** (deferred items of §8.8). The last-unknown solver visits at most
+  `SOLVER_LEAVES = 10⁶` exponent vectors per call, all ℓ together; past that the whole solver
+  declines, as with the `SOLVER_BITS` gate. The enumeration visits a fixed set of vectors,
+  so whether the budget is exceeded does not depend on the order of the visits (a test sets
+  the budget to the exact count and to one less). `_e_ordem` receives the primes of m from
+  its caller, as the minimal elements of a divisor set the caller already holds, and
+  factors m itself only up to `FATORA_BITS`, answering True ("keep the candidate", decided
+  afterwards by `sigma_fecha_em`) above it. A False answer of `_e_ordem` is a proof for any
+  divisor c > 1 of m used in place of a prime, so a wrong divisor list can only turn a
+  False into a True. A decline is never a kill.
+- **Size bound.** Helpers `_u_menores` (the u_i of S1, memoised), `_n_c`, `_n_min_node`,
+  `_cap_indice` (S2), `_cabe` and `_cap_expoente` (S3), all integer-only. Sites: the entry
+  of `_certifica` (S1 kill, counter `mortos_tamanho`); the index fallback (the S2 cap shortens
+  the interval measured by the `MAX_INDEX_SPAN` guard and stops the loop; counter
+  `cap_indice`); the range of a₁ in `_particao`; the branches of `_ramos_expoente` (each child
+  checked by S1); the bound A_r of `_ramos_cor6` (capped, and the cap enters `maximos`,
+  which is a fact about every friend ≤ B); the per-feeder level caps of `_casos_ell`,
+  applied before the exact count that precedes the `MAX_ASSIGNMENTS` refusal, and the
+  levels carried by the unknowns in its open cases; and the exhaustive phase
+  `core.omega6._conjunto_completo` (S4). The signatures of `_cota_L_desconhecidos` and
+  `_ramos_cor6` are unchanged (both read the global), and so is that of
+  `_ultimo_desconhecido`, which tests wrap: it reports its census through the module
+  dictionary `_SOLVER_INFO`. No `Case` or state field was added.
+- With `SIZE_BOUND = None` every decision is the earlier one: the frozen counts of k = 6, 7
+  and 8 and the k = 9 tree are unchanged (§9.3), and the k = 8 frozen dictionary of
+  `tests/test_planted.py` now also pins the new counters.
+- `experiments/bounded_certifier.py` runs a bounded certificate in shards by a₁. Its
+  docstring proves the cover: at the root `fixos` is empty, so every child of its partition
+  is registered with f₁ = {5: a₁} or with branches built on f₁, and an open case would
+  need f₁ = fixos; the driver also asserts it. Each shard enables the ledger first, records
+  counters, friends, refusals, the primality claims and the sha256 of every `core/*.py`,
+  and is written atomically; `--assemble` recomputes the root under the bound, checks that
+  the shards are exactly its a₁ values, complete and on the current code, and sums them.
+  `tests/test_bounded_certifier.py`: the shards of k = 8 at 10³² sum to the unsharded run
+  (every counter), a deleted shard is recomputed on resume, and a missing or partial shard
+  is refused.
+
+### 9.3 Census of k ≤ 9 and the k = 10 band inventory
+
+Survey semantics throughout: a census records and skips, it never certifies.
+
+**k = 9, complete** (`python experiments/survey_omega_k.py --k 9`, `SIZE_BOUND = None`,
+428 s on the shared machine): 2 298 715 nodes (the frozen count), 0 friends, 0 refusals.
+The new counters, which no decision reads:
+
+| Counter | k = 9 |
+|---|---|
+| widest index interval of a fallback (`index_span_max`) | 508 925 (s = 3, a₁ = 6) |
+| integer estimate of the primes enumerated by the fallbacks | 915 380 |
+| most exponent vectors visited by one solver call | 4 733 (budget 10⁶) |
+| solver declines by `SOLVER_BITS` / by `SOLVER_LEAVES` | 0 / 0 |
+| calls of `_e_ordem` | 0 |
+| calls of the finite exponent bound with s = 1 | 0 |
+| nodes with all of C fixed, no pin and an unfactored residue | 3 |
+
+This answers the counts that FAILURES.md (2026-11-11, the 81-bit node) deferred to "before
+k = 10": on the k = 9 tree the size gate never declines, `_ramos_cor6` is never called with
+s = 1 and the `MAX_INDEX_SPAN` refusal is never reached. The fallbacks with s = 3 carry
+all the wide intervals (a₁ = 2: 177 fallbacks, widest 261 666; a₁ = 6: 86, widest
+508 925); every fallback with s ≥ 4 is narrower than 700.
+
+**k = 10, partial** (`python experiments/survey_omega_k.py --k 10 --span-cap 1000000
+--seconds 14400`, `SIZE_BOUND = None`): stopped by the clock after 17 542 617 nodes, 0
+friends, 1 671 fallbacks wider than 10⁶ recorded and skipped, and still inside a₁ = 2 — in
+fact still inside one family, the sets C that begin with {5, 7, 11, 13, 31, 97} with a₁ = 2,
+whose seventh prime had reached 71 069. It is an inventory of the beginning of a₁ = 2 and
+of nothing else; the heavy nodes that the preprint arXiv:2611.28126 reports (exponent 6
+on 5, four unknowns) lie in a part of the tree this run never entered. The machine was
+loaded during the run (about 1 200 nodes per second against 3 600 in an earlier, shorter
+run), so only the node counts are comparable between runs.
+`[VERIFIED-NUMERICALLY: the first 17 542 617 nodes of the k = 10 tree with fallbacks wider than 10⁶ skipped; not a certificate]`
+
+| Wide fallbacks (span > 10⁶), all with a₁ = 2 | count | span: least / median / widest | sum of the spans |
+|---|---|---|---|
+| s = 3, C = {5, 7, 11, 13, 31, 97, p₇}, p₇ = 52 361 … 70 879 | 1 669 | 1 000 104 / 1 758 499 / 512 537 636 | 9 156 819 401 |
+| s = 2, C = {5, 7, 11, 13, 31, 97, 70 891, 399 851} | 1 | 1 199 556 | 1 199 556 |
+| s = 2, C = {5, 7, 11, 13, 31, 97, 70 999, 398 143} | 1 | 1 194 432 | 1 194 432 |
+
+(`python experiments/survey_omega_k.py --from-log LOG` prints these lines from the log of a
+run; the first 200 000 nodes, `--max-nodes 200000`, are a deterministic run of a few
+minutes that already contains the 1 669 nodes with s = 3.)
+
+| Counter | k = 10, first 17 542 617 nodes |
+|---|---|
+| widest index interval met by a fallback | 512 537 636 (the node of §8.8) |
+| integer estimate of the primes in the intervals of all fallbacks, skipped ones included | 531 275 527 |
+| fallbacks by s (count, sum of spans): s = 2 / s = 3 / s = 4 | 24, 2 395 723 / 1 691, 9 178 731 231 / 1, 366 333 |
+| most exponent vectors visited by one solver call | 6 329 (budget 10⁶) |
+| solver declines by `SOLVER_BITS` / by `SOLVER_LEAVES` | 0 / 0 |
+| calls of `_e_ordem` | 0 |
+| calls of the finite exponent bound with s = 1 | 0 |
+| nodes with all of C fixed, no pin and an unfactored residue | 0 |
+
+What the inventory says:
+
+- **The 1 669 nodes are one contiguous family.** With a₁ = 2 the first six primes leave
+  R − 1 = 1783/93310217, about 1/52 333, for four unknowns; the fallback for the seventh
+  prime p₇ is measured over (52 334, 418 667], an interval 366 333 wide that holds 29 934
+  primes. The wide nodes are *every* prime p₇ from 52 361, the first one, to 70 879 (there
+  are exactly 1 669 primes in that range), in order of decreasing span: the nearer p₇ is
+  to the threshold, the smaller R − 1 for the remaining three unknowns and the wider the
+  interval of the eighth prime, which is about 5/(R − 1).
+- **Below the cap the family goes on.** From p₇ = 70 891 on, the interval of the eighth
+  prime is narrower than 10⁶ and the survey enumerates it: the remaining 3.9 hours of the
+  run went into 20 seventh primes (70 891 to 71 069), about 800 000 nodes each, and up to
+  28 245 primes p₇ were still ahead in the same family. The refusal of §8.8 is therefore not an
+  isolated node: at the present limit `MAX_INDEX_SPAN` = 2·10⁸ six nodes refuse (p₇ =
+  52 361 to 52 391, the six of §8.8), and each of the others is enumerated at a cost that
+  runs from hours, just under the limit, to minutes at the far end of the family.
+- **Cost of this one family without new machinery** `[HEURISTIC]`: the 1 669 wide
+  intervals hold about 5.3·10⁸ primes for the eighth prime, each with its own subtree with
+  two unknowns (§8.8 measured about 130 such primes per second: about 1 100 CPU-hours),
+  and the up to 28 265 seventh primes below the cap took about twelve minutes each for
+  the first 20 on the loaded machine, their intervals shrinking by a factor of about
+  four along the family: of the order of a thousand CPU-hours or more for one family of
+  one value of a₁. An unbounded certificate of k = 10 needs a rule that disposes of an eighth
+  prime by an integer test instead of a subtree, which is what the saturated listing of
+  the preprint does; nothing of the kind exists here.
+- **No refusal of another kind** appeared in this part of the tree: the solver's two
+  gates never declined, `_e_ordem` was never called, and the class "all of C fixed, three
+  unknowns, an unfactored residue" did not occur. The part of the tree not visited may
+  differ.
+- **Under a size bound the family is not there.** The family lives under one node: the
+  side "smallest unknown > 52 334" of the split of C = {5, 7, 11, 13, 31, 97}, a₁ = 2,
+  s = 4 (the fallback with s = 4 above is that node's). By Lemma S1 every friend in it has
+  N ≥ 25·3010007²·(52361·52363·52369·52379)², a number of 53 digits, so the node is
+  killed at its entry for every B ≤ 10⁵², before a seventh prime is chosen (`_n_min_node`
+  gives the same number). The other side of the split, smallest unknown ≤ 52 334, stays
+  (Lemma S2 only caps that unknown at 6 770, 2 855, 1 605, 1 203 for B = 10⁴⁵, 10⁴², 10⁴⁰,
+  10³⁹). What the bounded tree costs at k = 10 and k = 11 is the question of the cost
+  probe, which has not been run yet.
+
+### 9.4 Tests and the gates before the cost probe
+
+All runs below are on the code of this block, with the commands quoted; the logs of the
+long ones are not versioned, and the numbers are copied from their last lines.
+
+- **G1 — nothing changes with `SIZE_BOUND = None`.** The default tier pins the trees of
+  k = 6 (55 nodes), 7 (459) and 8 (the frozen dictionary of `tests/test_planted.py`, which
+  now also pins the census counters). `python experiments/certify_primes.py --k-max 9`:
+  k = 9 gives 2 298 715 nodes, 0 friends and 3 890 primality claims ≥ 2⁶⁴ (the reference
+  values), and every claim is proved (1 191 below 3.317·10²⁴ by the deterministic test,
+  2 699 by stored certificates, largest 1 797 bits); exit 0, 520 s for the tree.
+- **G2 — the bound never drops a friend ≤ B.** `tests/test_size_bound.py`: each of the 75
+  planted friends N₀ ≤ 10⁴⁵ (all of `PLANTED` except R24, 165 bits) is found at
+  `SIZE_BOUND = N₀`, with the path check of §8.2 (no node that contains N₀ ends without a
+  child that contains it), and is not found at N₀ − 1; at the tight node of every planted
+  friend whose largest prime has exponent 2 (s = 1, lo the prime below it) the bound of S1
+  equals N₀, and the node is killed at N₀ − 1 and finds N₀ at N₀; the refused node of §8.8
+  dies by size at 10⁴⁵ and at 10⁴⁰ (S2 caps 3 423 and 502); k = 8 at 10³² finds nothing
+  (Result G). `python experiments/planted_sweep.py --bound "10**45" --jobs 4`: 9 145 planted
+  friends (k = 2…6), all FOUND; LOST, BADFRIEND or MASKED: none.
+- **G3 — mutants and the brute-force check.** `python experiments/planted_mutations.py
+  --no-frozen --only size_ge,size_lo_inclusive,size_keepC,size_cap_2s_plus,size_float,size_maximos`:
+  the control passes and the six mutants are killed (0 survived, 0 inconclusive), by the
+  boundary test (`size_ge`, `size_keepC`, `size_maximos`), by the comparison of S1 with an
+  independent implementation (`size_lo_inclusive`) and by the exact cap at perfect powers
+  (`size_cap_2s_plus`, `size_float`). `python experiments/check_size_lemmas.py` (seed 9):
+  10 000 random signatures, 60 000 random nodes that contain their signature, and 369 runs
+  of the certifier at `SIZE_BOUND = N₀` (500 scheduled; 131 targets I(N₀) were rejected as
+  inadmissible by `_alvo`) with 1 126 nodes on the path of N₀ (177 runs complete, the rest
+  stopped by the node or time limit; the friend was found in 201): 0 violations of S1–S3,
+  0 false kills, 2 089 s. An earlier run of this script in this block, on a version of the
+  script that was edited afterwards, left only an exit status of 1 and no output; it was
+  stopped after about ten minutes of a run that takes 35, and its cause is not known. The
+  run quoted here is on the final script.
+- The refusal guards: with a leaf budget of 0 every solver call declines, and each of the
+  nine planted friends whose path goes through the solver is either found with a clean
+  path check (no step of the path uses the solver) or the run is refused — never lost; at
+  a fixed node the budget set to the exact count of the call does not decline and one less
+  does; `_e_ordem` with the minimal divisors agrees with the order computed by brute force
+  (11 primes r, 6 bases, every odd m < 3r), with any divisors > 1 in place of the primes a
+  False answer is still correct, and above `FATORA_BITS` without the primes it keeps the
+  candidate.
+- The default tier: 771 passed, 15 skipped in 98 s on the loaded machine (the same two reasons as in Block 8: 13 cases
+  of the total-closure test whose precondition no node meets, and the two slow friends).
+
+### 9.5 What one primality certificate costs (a timing sample)
+
+`python experiments/ecpp_timing.py` times `ecpp_generator.certify` on one number per size,
+each in its own process with a timeout, and checks the returned chain with
+`core.primality.verify_chain`. The numbers below 1 800 bits are keys of the certificate
+store (claims that the k ≤ 9 trees really made); the 3 000-bit one is
+`nextprime(2^2999 + 12345)`, a probable prime. One core of the shared machine, while the
+census of §9.3 and other runs were using the others: the times are a measurement of this
+machine under that load and nothing more.
+`[HEURISTIC: one number per size, one loaded machine]`
+
+| bits | steps of the chain | generation | verification |
+|---|---|---|---|
+| 199 | 4 | 4.2 s | < 0.1 s |
+| 863 | 25 | 19.9 s | 1.2 s |
+| 1 500 | 51 | 387 s | 16.9 s |
+| 1 797 | 52 | 6 178 s (a first run with a limit of 1 800 s did not finish) | 28.2 s |
+| 3 000 | — | not finished in 2 400 s | — |
+
+Verification stays cheap; generation does not grow smoothly with the size (a factor 16
+between 1 500 and 1 797 bits: the generator is depth-first with backtracking over
+discriminants up to 4 000 with class number at most 12). The store of k ≤ 9 hides this,
+because only 7 of its 2 699 certificates are above 500 bits and 4 above 1 500.
+
+What it means for the two routes:
+
+- For the size-bounded certifier every primality claim is at most 9B/5, 151 bits at
+  B = 10⁴⁵: seconds per certificate at the measured rate (4.2 s at 199 bits).
+- For an unbounded k = 10 certificate the cost is open. The preprint arXiv:2611.28126
+  reports 4 328 primes of 401 to 3 596 bits in its k = 10 run, proved there by APRCL. With
+  the generator of this repository a claim near 1 800 bits can take hours and one of
+  3 000 bits is unpriced. A k = 10 certification here would need a faster certificate
+  generator (the exact verifier stays the only trusted part) or a strategy that keeps
+  the claims small; neither exists in this block.
+
+### 9.6 Cost probe and the choice of B*
+
+`python experiments/bounded_certifier.py --k K --log10-bound E --jobs 1 --out DIR` runs the
+bounded certifier for ω(N) = K and N ≤ 10^E, one shard per value of a₁ (the exponent of 5),
+and `--assemble` checks the cover and prints the certificate line; `--census --max-nodes M`
+counts nodes and refusals and never certifies. The rows marked *certified* were assembled from
+complete shards written by the corrected driver of §9.7 (same hashes of `core/*.py`, of the
+driver, of Python and sympy in every shard); the *census* rows come from runs made before that
+correction or with a node limit, whose node counts are deterministic and were used only to
+measure growth. CPU seconds are `process_time` of the worker (sums over the shards); the
+machine was at full load from other work during the whole probe, so the rates (2 900 to
+6 400 nodes per CPU-second, against 2 564 for the unbounded k = 8 tree, 18 390 nodes in
+7.2 s, measured first as the baseline) vary with that load and not only with the tree. Node
+counts include the root. Every run below ended with 0 friends, 0 refusals, 0 solver declines
+and 0 calls of `_e_ordem`; the only primality claim ≥ 2⁶⁴ of the whole probe has 69 bits.
+`[VERIFIED-NUMERICALLY: the stated (k, B); the census rows are not certificates]`
+
+| k | B | a₁ values | nodes | killed by size | CPU | status |
+|---|---|---|---|---|---|---|
+| 9 | 10³² | 2…16 | 94 009 | 8 300 | 18.1 s | certified |
+| 9 | 10⁴⁰ | 2…28 | 583 210 | 41 404 | 106.9 s | certified |
+| 9 | 10⁴⁵ | 2…36 | 698 479 | 52 428 | 140.6 s | certified (unbounded k = 9: 2 298 715) |
+| 10 | 10³² | 2…12 | 12 724 | 2 372 | 3.0 s | certified (gate G4; agrees with Result G) |
+| 10 | 10³⁶ | 2…18 | 919 774 | 105 641 | 240 s | census complete |
+| 10 | 10⁴⁰ | 2…24 | 6 648 617 | 619 711 | 1 577 s | census complete |
+| 10 | 10⁴² | 2…26 | 12 396 300 | 1 064 764 | 2 023 s | census complete |
+| 10 | 10⁴⁵ | 2…30 | 33 211 695 | 3 055 594 | 5 226 s | **certified** |
+| 11 | 10³⁹ | 2…18 | 2 179 448 | 330 454 | 670 s | census complete |
+| 11 | 10⁴⁰ | 2…20 | 5 942 764 | 735 680 | 1 167 s | census complete |
+| 11 | 10⁴¹ | 2…20 | 14 822 600 | 1 719 583 | 2 580 s | census complete |
+| 11 | 10⁴² | 2…22 | 33 453 562 | 4 008 358 (a₁ = 2) | 7 703 s | census complete (a₁ = 2: 33 136 620 nodes, 7 635 s) |
+| 11 | 10⁴⁵ | 2…26 | > 21.5 M | — | > 3 919 s | census, a₁ = 2 stopped at the node limit 2·10⁷; a₁ = 4: 1 533 628; a₁ = 6: 2 626 |
+| 12 | 10⁴⁰ | 2…14 | 169 858 | 37 072 | 27.9 s | census complete |
+| 12 | 10⁴² | 2…18 | 3 111 357 | 467 121 | 513 s | census complete (a₁ = 2: 3 067 504 nodes) |
+| 12 | 10⁴⁵ | 2…22 | — | — | > 14 028 s | census, a₁ = 2 still running when this section was written (3.9 CPU-hours so far); a₁ = 4…22 not run |
+| 13 | 10⁴⁵ | 2…16 | 2 640 535 | 554 126 | 860 s | certified |
+| 14 | 10⁴⁵ | 2…12 | 1 991 | 629 | 0.5 s | certified |
+| 15 | 10⁴⁵ | 2…6 | 50 | 29 | < 0.1 s | certified |
+| 16 | 10⁴⁵ | 2 | 2 | 0 | < 0.1 s | certified |
+| 17 | 10⁴⁵ | none | 1 | 1 | — | the root is killed by Lemma S1 (§9.7, finding 5) |
+
+What the table says:
+
+- **The bound does its work at k = 10.** The unbounded k = 10 tree is out of reach (§9.3);
+  at 10⁴⁵ it has 33.2 million nodes and 1.45 CPU-hours, and it is a complete certificate
+  with no refusal: the family of 1 669 wide fallbacks of §9.3 dies at its root by Lemma S1
+  for every B ≤ 10⁵². Growth with B is slow at k = 10: ×1.45 per decade from 10⁴⁰ to 10⁴²
+  and ×1.39 per decade from 10⁴² to 10⁴⁵ (the step 40 → 42 → 45 matched the projection
+  made from 36 → 40 before the runs).
+- **k = 11 grows faster, and a₁ = 2 is the whole tree.** From 10³⁹ to 10⁴² the census grows
+  ×2.73, ×2.49 and ×2.26 per decade, and the a₁ = 2 shard is 99.1 % of the nodes at 10⁴²
+  (in every tree above 10⁴ nodes a₁ = 2 holds at least 92 % of them, and 99 % at k = 10
+  and k = 11). Three more
+  decades at a constant ×2.26 give ≈ 3.9·10⁸ nodes at 10⁴⁵, about 17 to 25 CPU-hours at
+  the measured rates; at ratios that keep falling as they did (×2.0, ×1.8, ×1.6) about
+  1.9·10⁸ nodes and 8 to 12 CPU-hours. The census at 10⁴⁵ gives only the lower bound
+  "a₁ = 2 exceeds 2·10⁷ nodes".
+- **k = 12 grows faster still at small B, from a small base.** 169 858 nodes at 10⁴⁰ and
+  3 111 357 at 10⁴² (×4.3 per decade, 6 065 nodes per CPU-second); three more decades at
+  that ratio give ≈ 2.5·10⁸ nodes at 10⁴⁵ and 11 to 23 CPU-hours, at falling ratios (as at
+  k = 11) about half of that. The a₁ = 2 shard at 10⁴⁵ had used more than 3.9 CPU-hours
+  without finishing when this was written, which is consistent with that range and rules
+  out the low end of it; the run goes on and its count will be recorded in Block 10.
+- **k ≥ 13 is cheap and k = 17 is empty.** 2.6 million nodes at k = 13, under 2 000 at
+  k = 14, and the product 5²·(7·11·…·67)² of the seventeen smallest admissible primes has 49
+  digits, so no friend with seventeen or more prime factors is below 10⁴⁵ and Block 10 has
+  k = 10, …, 16 to run.
+- **Size kills are 9 to 12 % of the nodes at k ≤ 11 and 20 to 32 % at k ≥ 12**, index caps (`cap_indice`) a few thousand per
+  run; the other refusal classes never occurred: `fixos_com_resto`, `leaves_declines`,
+  `size_gate_declines` and `e_ordem_calls` are 0 in every shard.
+- **Claims stay tiny.** The largest primality claim of the probe has 69 bits (k = 9 at
+  10⁴⁵); Lemma S4 bounds every claim by 9B/5 (151 bits at 10⁴⁵), so the ledger of Block 10
+  is proved in seconds (gate G5).
+
+**Decision — B\* = 10⁴⁵.** The projected total for k = 10, …, 16 at 10⁴⁵ is
+about 16 to 52 CPU-hours, with the k = 11 and k = 12 trees as the uncertainty; it is far below the
+ceiling of 300 CPU-hours approved for Block 10, and every census row has 0 refusals (gate
+G7). Two consequences for Block 10, both recorded here so that the production run does not
+start without them: (i) sharding by a₁ gives no parallelism, since a₁ = 2 is at least 92 % of
+every tree above 10⁴ nodes, so the depth-2 frontier split foreseen in the plan (a `children(state)` view of
+the index loop, run as shards) is **required**, not optional — without it the wall time of
+Block 10 equals its CPU time on one core; (ii) the k = 11 and k = 12 trees at 10⁴⁵ were
+not completed in this block, so Block 10 must begin with their census (checkpointed shards)
+before any certificate is assembled, and fall back to 10⁴² (k = 10: 12.4 M nodes; k = 11:
+33.5 M nodes, 2.1 CPU-hours; k = 12: 3.1 M nodes, all measured here) if the measured cost exceeds the ceiling.
+
+The probe itself cost about 13 CPU-hours of finished runs (the plan allowed 10), plus the
+k = 12 shard at 10⁴⁵ (3.9 CPU-hours and still running when this section was written); the overrun is the
+unlimited a₁ = 2 shards of k = 11 at 10⁴² (2.1 CPU-hours) and k = 10 at 10⁴⁵ (1.4), which
+turned two census projections into one measurement and one certificate.
+
+### 9.7 Adversarial pass
+
+Two independent readers, each told to break one part: the first the four size lemmas and
+the code of every cap (produce a friend ≤ B that is dropped); the second the driver's cover
+argument and its refusal semantics (make `--assemble` print a certificate while a child of
+the root was never run, or while a refused, partial or census shard is present).
+
+**The driver** (`experiments/bounded_certifier.py`). The cover held: every child of the root
+has the exponent of 5 fixed, the worker's reconstruction of a child equals `_certifica`'s,
+every child with a given a₁ is run whatever its other fields, and the index fallback cannot
+run at the root in a sharded run. Refusals held: a `NaoCertificavel` in a shard gives status
+"refused" and no certificate; census shards, node-limited shards, a missing, duplicate or
+extra a₁, a forged friend and a non-empty refusal list are all refused by the assembler
+(the reader tried each by editing shard files of a k = 8 run). The ledger is enabled before
+the root is recomputed in every worker, so the claims of the root are in every shard. What
+the reader did break was **provenance**, in five findings, all fixed in this block and each
+pinned by a test in `tests/test_bounded_certifier.py`:
+
+1. The assembler read a shard's k, bound and a₁ from neither the file name nor the record:
+   a shard of k = 7 copied over a file name of k = 8, or a record with another bound inside,
+   was accepted. Now the record must state the k, the bound and the a₁ of its file name and
+   of the request.
+2. The code hash covered `core/*.py` only; a shard written by an edited driver on unchanged
+   `core/` was accepted. The hash now also covers the driver itself and records the versions
+   of Python and sympy, all of which must equal the assembler's (so the shard files written
+   before this fix are refused as "other code", and the probe runs below were made with the
+   corrected driver).
+3. An unreadable shard file (truncated, or without a field) crashed `--assemble` with exit
+   status 1 — the status the docstring reserves for "a friend found". Such a file is now a
+   named problem with exit status 2, and a root whose partition refuses is a clean "no
+   certificate" instead of a traceback.
+4. Resume skipped any existing shard file, including a refused, node-limited or census one,
+   and said only "skipped"; the assembler would still have refused, but the run phase never
+   recomputed the shard. Resume now reuses only a complete, non-census shard of the same k,
+   bound and a₁ on the same code, and prints why it recomputes anything else; a run exits 2
+   when a shard it ran is not complete.
+5. A root killed by Lemma S1 (or without children) gave a certificate line with zero shards
+   and no comment. The line now says so ("root killed by Lemma S1, 0 shards"); the statement
+   is correct, since the lemma applies to the root like any node (k = 17 at 10⁴⁵ is such a
+   case: 5² times the squares of the sixteen primes from 7 to 67 is a number of 49 digits,
+   above 10⁴⁵, so no friend with seventeen prime factors is below the bound).
+
+None of the five could produce a false certificate from files the driver itself wrote on
+one code version; they are about accidents between runs, which a production run of several
+days on a shared machine makes likely enough to close before Block 10.
+
+**The lemmas and the caps** (header block "SIZE BOUND" of `core/omega_k.py`, §9.1, and
+the eight code sites of §9.2: the entry kill of `_certifica`, the S2 cap of the index
+fallback, the a₁ range of `_particao`, the branch filter of `_ramos_expoente`, the cap of
+A_r in `_ramos_cor6`, the level caps and the open-case cap of `_casos_ell`, and S4 in
+`_conjunto_completo`). The reader was asked for a friend ≤ B that the bounded run drops.
+Nothing was found; what was checked:
+
+- *The proofs, step by step.* Strictness at N = B at every site (kill only on N_min > B,
+  floors through `_iroot` and integer division, q = cap kept); no field of `maximos` or
+  `hi` enters any lower bound (`_n_c` and `_n_min_node` read `fixos` and `minimos` only;
+  `_casos_ell` passes an empty `minimos`, which weakens the bound and keeps it valid);
+  every call site of `_certifica` keeps the invariant "unknowns are strictly above lo"
+  (root, partition children, both split sides, index-loop children, the three pin paths,
+  the solver's candidates, the residues); `_u_menores` excludes exactly the primes of C
+  above lo (checked against brute force on 3 000 random cases); the minimum exponent 2 is
+  always valid and `minimos` is written by the tails of `_ramos_expoente` alone; a feeder at
+  level j of ℓ has a_q ≥ ℓ^j − 1, fixed feeders are left out of the size cap because their
+  exponent is already in N_min, and the caps are monotone in the level, so the truncation
+  at k_max loses no valid assignment; `_iroot` is a floor root (20 000 cases against sympy
+  and the bracket r^e ≤ n < (r+1)^e, 0 errors); a size cap written into `maximos` is a fact
+  about every friend ≤ B of the node and every reader of `maximos` uses it as an upper
+  bound; no `lru_cache`d function reads `SIZE_BOUND`, so a bounded and an unbounded run in
+  one process cannot contaminate each other; the driver's shards recompute the root
+  partition under the same B and cover its children exactly as `_certifica` does. Helper
+  fuzz against brute force: `_iroot` 20 000, `_cap_indice` 15 000, `_cabe` 20 000,
+  `_cap_expoente` 20 000, `_u_menores` 3 000 random cases, 0 mismatches.
+- *Five sweeps of planted friends*, each run with `ALVO = I(N₀)` and `SIZE_BOUND = N₀`,
+  every node containing N₀ watched (a node containing N₀ with no child containing it, or
+  not reporting it at s = 0, counts as a false kill; a node stopped by a limit is never
+  counted either way). A: 1 056 friends 5^a·p^b with p ≤ 43, a ≤ 24, b ≤ 44 (large forced
+  exponents: entry kill, a₁ range, exponent filter, cor6 cap, S4): 1 017 found, 39 targets
+  inadmissible, 0 inconclusive, **0 false kills**. B: 498 feeder-chain friends (q ≡ 1
+  (mod 5) at a_q ∈ {24, 44, 74, 124}, q ≡ 1 (mod 3) at a_q ∈ {8, 26, 80}, double feeders
+  such as 11²⁴·31²⁴, 61²²⁴, 31⁶⁷⁴): 151 found, 336 inadmissible, 11 inconclusive (3 000-node
+  limit, no kill on the path), **0 false kills**. C: 220 random friends with k = 3…5,
+  exponents 2…30, primes up to 10⁵: 51 found, 150 inadmissible, 19 inconclusive, **0 false
+  kills**. D: 89 friends with large unknowns (up to 3.2·10⁹; pairs and triples of
+  consecutive primes near 1.5·10³…10⁶; the R-shapes with raised exponents — the S2 cap and
+  S1 after the splits): 72 found, 3 inadmissible, 14 inconclusive, **0 false kills**; five
+  of the inconclusive ones rerun with 400 000 nodes and seven minutes: four found (9 295 to
+  77 729 nodes), one still inconclusive ({5, 7, 11, 10007, 10009, 10037}: 296 951 nodes,
+  seven nodes on the path, no kill). E, node level: for 27 planted signatures `_certifica`
+  was started directly at every consistent node containing N₀ (every subset of the primes
+  known; lo ∈ {the prime below U₁, U₁ − 1, random}; hi ∈ {None, U₁, the prime above U₁,
+  U₁ + 50}; four modes of `fixos`/`minimos` equal to the true exponents with `maximos` at
+  or above them): at the time of the report 22 of the 27 signatures were done, 9 528 node
+  starts, 9 428 complete, 94 stopped by the node or time limit, 6 refused
+  (`NaoCertificavel`, not a kill), **0 false kills**, 0 "complete but not found".
+- *Is every site really exercised?* Over-strong variants injected at run time at each S3
+  and S4 site, on the 75 bounded planted friends plus eight feeder shapes: the level caps
+  with e + 1 lose 24 of 83 friends; the cor6 cap minus 2 loses 2 (R01, R15); the a₁-range
+  and tail bounds with N_min doubled lose 4; the `_casos_ell` bound doubled loses 9; the
+  entry bound doubled loses 32; S4 with B − 1 loses all 83; the cor6 bound doubled loses 0
+  (doubling N_min moves that exponent cap by at most one and the friends there have slack
+  two; the minus-2 variant shows the site is binding). Every site is therefore at its
+  boundary for at least one planted friend.
+
+Observations, none a soundness problem: (a) feeders at level ≥ 3 of 5 (a_q ≥ 124) or ≥ 4 of
+3 (a_q ≥ 80) cannot be reached by planted friends, because Φ₁₂₅(q) and Φ₈₁(q) put a prime
+above `ORDEM_BITS` into the target and the root refuses; at those levels the caps rest on
+the proof alone (which does not depend on the level). (b) One k = 6 run with three unknowns
+near 10⁴ stays inconclusive for cost. (c) The six size mutants of `planted_mutations.py`
+cover the S1 and S2 sites only; the S3 and S4 sites have no mutant there, although the
+over-strong variants above show the bounded planted tests would catch them — recording
+them as mutants is left to Block 10. (d) `_cap_expoente` may write an odd exponent into
+`maximos`; harmless (every reader treats it as an upper bound, and the ranges step by 2).
+
+The reader's verdict: Lemmas S1–S4 are correct as stated, their implementation matches the
+statements at every site with equality live, and they can carry `[PROVED]` under exactly
+the hypotheses the unbounded certifier already carries — the cover property of the
+partition of Blocks 3–8 ("a friend in a node is in some child"), on which "a friend ≤ B in
+a node is in some child, and the node is killed only if N_min > B" is layered, and a
+`nextprime` that never skips a prime (already a recorded hypothesis: a skipped prime would
+make some u_i too large and S1 too strong). The bounded certificate therefore has the same
+status as the unbounded one and nothing new is assumed.
+
+### 9.8 Labels and what is missing
+
+- Lemmas S1–S4 (§9.1): `[PROVED: written proof in the header of core/omega_k.py +
+  experiments/check_size_lemmas.py (0 violations) + the adversarial pass of §9.7]`. They are
+  statements about every friend of 10 (or of any admissible target) in a node; they do not
+  say anything about ω(N) and are not progress on the lower bound for ω.
+- The bounded runs of §9.6 marked *certified* (k = 9 at 10³², 10⁴⁰, 10⁴⁵; k = 10 at 10³²
+  and 10⁴⁵; k = 13, 14, 15, 16 at 10⁴⁵): `[VERIFIED-NUMERICALLY: the stated (k, B), from
+  shard files of the corrected driver; the primality claim of k = 9 at 10⁴⁵ (69 bits) is
+  not yet proved by certify_primes.py; the production statement with its full label is
+  Block 10's]`. The census rows: `[VERIFIED-NUMERICALLY: node counts only; not certificates]`.
+- The census of k = 10 (§9.3) and the timing sample (§9.5): `[VERIFIED-NUMERICALLY]` and
+  `[HEURISTIC]` as stated there.
+- Gates: G1–G3 (§9.4), G4 (k = 10 at 10³²: 12 724 nodes, 3.0 s, 0 friends, 0 refusals),
+  G5 (largest claim 69 bits), G6 (no false kill; the five provenance findings closed with
+  tests), G7 (B\* = 10⁴⁵ projects within the ceiling with 0 refusals in every census row)
+  and G8 (records; the search for attribution trailers and for the names of writing
+  assistants and their models over the tracked files outside `literature/` is empty;
+  CITATION.cff parses) are met; the two
+  unfinished k = 11 and k = 12 trees at 10⁴⁵ are Block 10's first task, not a gate of this
+  block.
+- Missing, by choice or by cost: the k = 11 and k = 12 trees at 10⁴⁵ (projected, not
+  measured); mutants for the S3 and S4 sites; the depth-2 frontier split of the index loop,
+  without which a production run cannot use more than one core; the test suite runs in
+  about 98 s on the loaded machine (the one-minute budget of the plan is exceeded by tests
+  of earlier blocks, the slowest being the cyclotomic-closure test of `tests/test_cadeias.py`
+  at about 20 s; the tests added in this block take 12 s together).

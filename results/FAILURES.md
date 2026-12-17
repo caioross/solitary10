@@ -39,6 +39,15 @@ Entry format:
   two largest unknowns bounded in terms of the smallest; a cyclotomic equation for the
   last *two* unknowns (σ(U₃^a) is made of primes of C ∪ extras, U₁ and U₂, all smaller
   than U₃); tails that work on side (b). Thackeray's paper stops at the same place (its §5).
+- **Update 2026-12-17 (Block 9, PHASE_1.md §9.3 and §9.6):** the census with
+  `--span-cap 1e6` visited 17 542 617 nodes and recorded 1 671 wide fallbacks, all in one
+  family under {5, 7, 11, 13, 31, 97} with a₁ = 2 and four unknowns, 29 934 values of the
+  seventh prime still ahead; the unbounded k = 10 tree stays out of reach with this
+  machinery (thousands of CPU-hours by the measured rates). The line is parked, not closed:
+  the size-bounded certifier of Block 9 takes the weaker statement N ≤ B instead (the
+  family's root is killed by Lemma S1 for every B ≤ 10⁵², and k = 10 at 10⁴⁵ closes in
+  33.2 million nodes), and the band machinery of the preprint arXiv:2611.28126 remains the
+  only known way to the unbounded statement.
 
 ## [2026-11-11] Phase 1, Block 8 — defects found while making the certifier generic and proving primality (all closed)
 

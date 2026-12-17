@@ -177,10 +177,23 @@ That new idea now exists. Fifka's preprint (arXiv:2611.28126) closes $\omega = 1
 unknowns already reach the remaining gap, and then a constraint carried down the tree
 lets almost every candidate be discarded by an integer test, or every unknown is bounded
 and the finite exponent bound applies. His run visits 157 million nodes in 11.4 hours on
-12 threads. An independent reproduction of that step with this project's certifier —
-its own proofs, planted friends and proved primality — is the natural next block; the
-paper is read and checked in
-[`literature/note_2611.28126.md`](literature/note_2611.28126.md).
+12 threads. The paper is read and checked in
+[`literature/note_2611.28126.md`](literature/note_2611.28126.md); an independent
+reproduction of that step with this project's certifier — its own proofs, planted friends
+and proved primality — stays conditional on the cost of the primality certificates it
+would need (hours each near 1 800 bits with the generator of this repository,
+[`results/PHASE_1.md`](results/PHASE_1.md) §9.5).
+
+What Block 9 added instead is a **size bound**: four elementary lemmas (every friend in a
+node is at least the node's known part times the squares of the smallest admissible
+unknowns, and so on) let the same certifier prove the weaker statement "no friend of 10
+with $\omega(N) = k$ and $N \le B$", with the old code path untouched when the bound is
+off. A census of $\omega = 10$ without a bound found that every wide node belongs to one
+family that dies by the first lemma for any $B \le 10^{52}$, and the bounded run for
+$\omega = 10$ at $B = 10^{45}$ closes in 33 million nodes with no refusal. The production
+run over every $\omega$ from 10 to 16 at $10^{45}$ — the certified statement "the least
+friend of 10 exceeds $10^{45}$", resting on refereed hypotheses only — is the next block
+([`results/PHASE_1.md`](results/PHASE_1.md) §9.6).
 
 The obstruction at $\omega = 9$ was diagnosed rather than guessed. At "almost tight"
 nodes such as $C = \{5, 7, 11, 13, 31, 97, 52361\}$ the product of suprema falls short
