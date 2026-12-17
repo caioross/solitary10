@@ -167,7 +167,8 @@ No new statement about 10. What changed:
   seventeen smallest admissible primes squared has 49 digits). `[VERIFIED-NUMERICALLY:
   the stated (k, B), shard files of one code version; the production statement "the least
   friend of 10 exceeds B*" with its full label is the object of Block 10, after the k = 11
-  and k = 12 trees at 10⁴⁵ are run]`
+  tree at 10⁴⁵ is run; the k = 12 census at 10⁴⁵ closed with 92 711 372 nodes, 0 friends,
+  0 refusals, 5.3 CPU-hours]`
 - **Census of k = 10 without a bound** (PHASE_1.md §9.3): 17 542 617 nodes before the
   survey stopped at 1 671 wide index fallbacks, all in one family under the node
   {5, 7, 11, 13, 31, 97} with a₁ = 2 and four unknowns; that family dies by S1 for every

@@ -2338,7 +2338,7 @@ and 0 calls of `_e_ordem`; the only primality claim ≥ 2⁶⁴ of the whole pro
 | 11 | 10⁴⁵ | 2…26 | > 21.5 M | — | > 3 919 s | census, a₁ = 2 stopped at the node limit 2·10⁷; a₁ = 4: 1 533 628; a₁ = 6: 2 626 |
 | 12 | 10⁴⁰ | 2…14 | 169 858 | 37 072 | 27.9 s | census complete |
 | 12 | 10⁴² | 2…18 | 3 111 357 | 467 121 | 513 s | census complete (a₁ = 2: 3 067 504 nodes) |
-| 12 | 10⁴⁵ | 2…22 | — | — | > 14 028 s | census, a₁ = 2 still running when this section was written (3.9 CPU-hours so far); a₁ = 4…22 not run |
+| 12 | 10⁴⁵ | 2…22 | 92 711 372 | 12 274 970 | 24 141 s | census complete (a₁ = 2: 92 037 195 nodes, 18 944 CPU-seconds; a₁ = 4: 673 445; 5.3 CPU-hours in all) |
 | 13 | 10⁴⁵ | 2…16 | 2 640 535 | 554 126 | 860 s | certified |
 | 14 | 10⁴⁵ | 2…12 | 1 991 | 629 | 0.5 s | certified |
 | 15 | 10⁴⁵ | 2…6 | 50 | 29 | < 0.1 s | certified |
@@ -2363,10 +2363,12 @@ What the table says:
   "a₁ = 2 exceeds 2·10⁷ nodes".
 - **k = 12 grows faster still at small B, from a small base.** 169 858 nodes at 10⁴⁰ and
   3 111 357 at 10⁴² (×4.3 per decade, 6 065 nodes per CPU-second); three more decades at
-  that ratio give ≈ 2.5·10⁸ nodes at 10⁴⁵ and 11 to 23 CPU-hours, at falling ratios (as at
-  k = 11) about half of that. The a₁ = 2 shard at 10⁴⁵ had used more than 3.9 CPU-hours
-  without finishing when this was written, which is consistent with that range and rules
-  out the low end of it; the run goes on and its count will be recorded in Block 10.
+  that ratio would give ≈ 2.5·10⁸ nodes at 10⁴⁵. The census at 10⁴⁵ finished after this
+  section was first written: 92 711 372 nodes, 12 274 970 size kills, 19 072 CPU-seconds
+  (5.3 CPU-hours, 4 861 nodes per CPU-second), 0 friends, 0 refusals, no claim ≥ 2⁶⁴ — the
+  ratio fell to ×3.1 per decade, as at k = 11, and a₁ = 2 is 99.3 % of the tree. The run
+  used the first version of the driver (the shard files predate the provenance fixes of
+  §9.7), so the row is a census, not a certificate; Block 10 reruns it on the committed code.
 - **k ≥ 13 is cheap and k = 17 is empty.** 2.6 million nodes at k = 13, under 2 000 at
   k = 14, and the product 5²·(7·11·…·67)² of the seventeen smallest admissible primes has 49
   digits, so no friend with seventeen or more prime factors is below 10⁴⁵ and Block 10 has
@@ -2379,21 +2381,23 @@ What the table says:
   is proved in seconds (gate G5).
 
 **Decision — B\* = 10⁴⁵.** The projected total for k = 10, …, 16 at 10⁴⁵ is
-about 16 to 52 CPU-hours, with the k = 11 and k = 12 trees as the uncertainty; it is far below the
+about 15 to 32 CPU-hours (k = 10: 1.45 and k = 12: 5.3 measured; k = 11: 8 to 25
+projected; k ≥ 13: 0.3), with the k = 11 tree as the only uncertainty; it is far below the
 ceiling of 300 CPU-hours approved for Block 10, and every census row has 0 refusals (gate
 G7). Two consequences for Block 10, both recorded here so that the production run does not
 start without them: (i) sharding by a₁ gives no parallelism, since a₁ = 2 is at least 92 % of
 every tree above 10⁴ nodes, so the depth-2 frontier split foreseen in the plan (a `children(state)` view of
 the index loop, run as shards) is **required**, not optional — without it the wall time of
-Block 10 equals its CPU time on one core; (ii) the k = 11 and k = 12 trees at 10⁴⁵ were
-not completed in this block, so Block 10 must begin with their census (checkpointed shards)
-before any certificate is assembled, and fall back to 10⁴² (k = 10: 12.4 M nodes; k = 11:
-33.5 M nodes, 2.1 CPU-hours; k = 12: 3.1 M nodes, all measured here) if the measured cost exceeds the ceiling.
+Block 10 equals its CPU time on one core; (ii) the k = 11 tree at 10⁴⁵ was not completed
+in this block, so Block 10 must begin with its census (checkpointed shards) before any
+certificate is assembled, and fall back to 10⁴² (k = 10: 12.4 M nodes; k = 11: 33.5 M
+nodes, 2.1 CPU-hours; k = 12: 3.1 M nodes, all measured here) if the measured cost exceeds
+the ceiling.
 
-The probe itself cost about 13 CPU-hours of finished runs (the plan allowed 10), plus the
-k = 12 shard at 10⁴⁵ (3.9 CPU-hours and still running when this section was written); the overrun is the
-unlimited a₁ = 2 shards of k = 11 at 10⁴² (2.1 CPU-hours) and k = 10 at 10⁴⁵ (1.4), which
-turned two census projections into one measurement and one certificate.
+The probe itself cost about 18 CPU-hours of finished runs (the plan allowed 10); the
+overrun is the unlimited a₁ = 2 shards of k = 12 at 10⁴⁵ (5.3 CPU-hours), k = 11 at 10⁴²
+(2.1) and k = 10 at 10⁴⁵ (1.4), which turned three census projections into two measurements
+and one certificate.
 
 ### 9.7 Adversarial pass
 
@@ -2536,10 +2540,9 @@ status as the unbounded one and nothing new is assumed.
   and G8 (records; the search for attribution trailers and for the names of writing
   assistants and their models over the tracked files outside `literature/` is empty;
   CITATION.cff parses) are met; the two
-  unfinished k = 11 and k = 12 trees at 10⁴⁵ are Block 10's first task, not a gate of this
-  block.
-- Missing, by choice or by cost: the k = 11 and k = 12 trees at 10⁴⁵ (projected, not
-  measured); mutants for the S3 and S4 sites; the depth-2 frontier split of the index loop,
+  unfinished k = 11 tree at 10⁴⁵ is Block 10's first task, not a gate of this block.
+- Missing, by choice or by cost: the k = 11 tree at 10⁴⁵ (projected, not measured) and
+  the k = 12 tree on the committed driver (measured once on its first version); mutants for the S3 and S4 sites; the depth-2 frontier split of the index loop,
   without which a production run cannot use more than one core; the test suite runs in
   about 98 s on the loaded machine (the one-minute budget of the plan is exceeded by tests
   of earlier blocks, the slowest being the cyclotomic-closure test of `tests/test_cadeias.py`
