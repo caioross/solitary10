@@ -243,6 +243,18 @@ PDF and in the ar5iv HTML) and a web search for an erratum or corrigendum to the
 the published version (Indag. Math. 35 (2024), statement on p. 600, proof step on
 p. 601), so the defect is in the journal text as well.
 
+Update of 2026-12-24: **arXiv:2310.15900v3 (22 Dec 2026) corrects Corollary 6.** The
+arXiv listing was read on 2026-12-24 (versions v1 of 24 Oct 2023, v2 of 28 Mar 2024, v3
+of 22 Dec 2026; the comment of v3 announces the correction of the statement of
+Corollary 6), and the statement in the HTML of v3: the hypothesis "v_q(σ₋₁(n)) = 0" now
+ranges over the prime factors q > r of σ(n) instead of the prime factors of n. That is
+the hypothesis the proof uses (the primes q_{r^i} divide σ(n)), so E6 is repaired in v3;
+a comparison of v2 and v3 made on 2026-12-23 showed no other change in the statements
+or proofs (Corollary 7 and the theorem ω(N) ≥ 10 are word for word the same), and v3
+cites this repository. The journal text is unchanged, and no published erratum was
+found. The two counterexamples of this entry do not satisfy the hypothesis of v3. The
+corrigenda note should cite v3 for E6.
+
 ## Submission record (2026-11-29)
 
 Written on 2026-12-05 (Phase 1, Block 9) from what the author could supply. Where a

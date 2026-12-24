@@ -105,7 +105,7 @@ into a later paper.
 | E3 | arXiv:2404.00624 Cor. 1.11 (repeated in arXiv:2504.08295) | as proved, it only gives $N < 5 \cdot 6^{(2^{K-2a+2}-1)^2}$ | `PROVED` |
 | E4 | arXiv:2412.02701 Thm 1.2 | effective only for the 2nd to 5th smallest prime ($X_6 < 1$); the title and abstract promise all primes | `PROVED` |
 | E5 | arXiv:2404.00624 Thm 1.2, Case 12 | the printed factor $381/361 = I(19^2)$ should be $I(23^2) = 553/529$; the case still closes | `PROVED` |
-| E6 | arXiv:2310.15900 Cor. 6 | false as printed: the hypothesis must hold for every prime $q > r$, not only for the prime factors of $n$ ($n = 11^2 \cdot 5^{604}$); the theorem $\omega(N) \ge 10$ is not affected | `PROVED` |
+| E6 | arXiv:2310.15900 Cor. 6 | false as printed: the hypothesis must hold for every prime $q > r$, not only for the prime factors of $n$ ($n = 11^2 \cdot 5^{604}$); the theorem $\omega(N) \ge 10$ is not affected. Corrected by the author in arXiv v3 (22 December 2026) | `PROVED` |
 
 Catalogue (whose numbering the table follows): [`results/ERRATA.md`](results/ERRATA.md).
 Status: the note *Corrigenda and remarks on some recent results concerning friends of
@@ -115,6 +115,12 @@ and a preprint will be posted on arXiv once the authors concerned have had time 
 reply. The working manuscript in this repository still covers E1–E5:
 [`publication/errata_friends_of_10.tex`](publication/errata_friends_of_10.tex), with its
 submission notes in [`publication/SUBMISSION_GUIDE.md`](publication/SUBMISSION_GUIDE.md).
+
+E6 has since been corrected at the source: in
+[arXiv:2310.15900v3](https://arxiv.org/abs/2310.15900v3) (22 December 2026) the hypothesis
+of Corollary 6 ranges over the prime factors $q > r$ of $\sigma(n)$, which is what its
+proof uses; Corollary 7 and the theorem $\omega(N) \ge 10$ are unchanged. The journal
+version still has the earlier wording.
 
 ## How the certifiers work
 
@@ -298,7 +304,7 @@ Full list, with links and the exact versions consulted, in
 [`literature/PAPERS.md`](literature/PAPERS.md).
 
 - J. Ward, *Does Ten Have a Friend?*, Int. J. Math. Comput. Sci. 3(3), 153–158 (2008). arXiv:0806.1001
-- H. R. Thackeray, *Each friend of 10 has at least 10 nonidentical prime factors*, Indag. Math. 35(3), 595–607 (2024). arXiv:2310.15900 — the best refereed bound
+- H. R. Thackeray, *Each friend of 10 has at least 10 nonidentical prime factors*, Indag. Math. 35(3), 595–607 (2024). arXiv:2310.15900 (v3 of December 2026 corrects Corollary 6) — the best refereed bound
 - T. Chatterjee, Sagar Mandal, Sourav Mandal, *A note on necessary conditions for a friend of 10*. arXiv:2404.00624
 - Sourav Mandal, Sagar Mandal, *Upper bounds for the prime divisors of friends of 10*, Resonance 30 (2025). arXiv:2404.05771
 - Sagar Mandal, *Prime divisors of 10's friends: a generalization of prior bounds*, An. Univ. Oradea Fasc. Mat. 33(1), 5–12 (2026). arXiv:2412.02701
@@ -324,6 +330,11 @@ been found here independently and closed in Block 7 (`results/PHASE_1.md` §7.3 
 his counterexample is now a regression test
 (`tests/test_omega_k.py::test_fifka_prop_7_1_a_later_pin_dividing_an_earlier_residue_is_not_counted_twice`).
 It is a pleasure to see the project used, corrected and taken further.
+
+H. R. Thackeray corrected the statement of Corollary 6 of his paper in
+[arXiv:2310.15900v3](https://arxiv.org/abs/2310.15900v3) (22 December 2026), the defect
+recorded here as E6, and cites this repository there. Thank you for the prompt and
+careful correction.
 
 ## Citing
 
